@@ -150,7 +150,7 @@ final class PortableEvent: PlatformInputEvent, LoomInputEvent {
     }
 }
 
-open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
+open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow, DesktopWindow {
     public static var commands: (PlatformInputEvent) -> [String] = { _ in [] }
     public weak var rootController: LoomController?
     public var copyhandler: (() -> Void)?
@@ -160,6 +160,7 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     private let shown = ValuePromise<Bool>(true, ignoreRepeated: true)
     private let key = ValuePromise<Bool>(true, ignoreRepeated: true)
     private var observers: [PlatformObservation] = []
+    private var attached: [PortableWindow] = []
 
     public override init(size: CGSize) {
         super.init(size: size)
@@ -193,6 +194,7 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     public var hasTextResponder: Bool { input != nil }
     public var hasEditableTextResponder: Bool { input != nil }
     public var isEditingText: Bool { input != nil }
+    public var hasTypedText: Bool { input?.element?.style.text.isEmpty == false }
     public var textFieldOwner: AnyObject? { input }
     public var exposure: Signal<Bool, NoError> { shown.get() }
     public var keyWindowUpdater: Signal<Bool, NoError> { key.get() }
@@ -206,10 +208,47 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     open override func shownChanged(_ isShown: Bool) {
         if !isShown { isKeyWindow = false }
         shown.set(isShown)
+        for child in attached { isShown ? child.orderFront(nil) : child.orderOut(nil) }
     }
+
+    fileprivate func startHidden(at origin: CGPoint = .zero) {
+        (self.origin, isVisible) = (origin, false)
+        shownChanged(false)
+    }
+
+    public func attach(_ child: DesktopWindow) {
+        guard let child = child as? PortableWindow, !attached.contains(where: { $0 === child }) else { return }
+        attached.append(child)
+        if isVisible { child.orderFront(nil) }
+    }
+
+    public func detach(_ child: DesktopWindow) { attached.removeAll { $0 === child } }
+
+    public func makeOverlay(_ content: LoomHost?, size: CGSize) -> DesktopWindow {
+        let window = PortableWindow(size: size)
+        window.startHidden()
+        window._canBecomeKey = false
+        content.map(window.mount)
+        return window
+    }
+
+    public func makeBrowser(_ frame: CGRect) -> BrowserWindow {
+        let window = PortableBrowserWindow(size: frame.size)
+        window.startHidden(at: frame.origin)
+        window.minSize = frame.size
+        window.modalInset = 10
+        return window
+    }
+
+    public static func view(of content: LoomHost) -> LoomHostView? { content.hostView ?? (content as? LoomController)?.view }
+    public func mount(_ content: LoomHost) { Self.view(of: content).map(fill) }
+    public func observeResize(_ changed: @escaping () -> Void) -> PlatformObservation { observe(LoomHostView.frameDidChangeNotification, of: root, changed) }
+    public func deliver(_ event: LoomInputEvent) { _ = send(event) }
+    public func setAccessibilityTitle(_ title: String?) { self.title = title ?? "" }
 
     open override func willClose() {
         announce(.windowWillClose)
+        attached.forEach { $0.close() }
         closeModals?(self)
     }
 
@@ -274,6 +313,18 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow {
     public func show(_ view: LoomView) {
         view.frame = root.bounds
         root.addSubview(view)
+    }
+}
+
+private final class PortableBrowserWindow: PortableWindow, BrowserWindow {
+    private var observation: PlatformObservation?
+
+    func host(_ content: LoomHost, resized: @escaping (CGSize) -> Void) {
+        guard let view = Self.view(of: content) else { return }
+        if view.window !== self { fill(with: view) }
+        observation?.cancel()
+        observation = observeResize { [weak view] in view.map { resized($0.bounds.size) } }
+        resized(view.bounds.size)
     }
 }
 
@@ -405,6 +456,30 @@ final class PortableHosts: HostProvider {
         window.setTitle(title)
         window.root.background = background.cgColor
         window.show(content)
+        return window
+    }
+
+    func galleryWindow(_ frame: CGRect, title: String, on screen: PlatformScreen?) -> StageWindow {
+        let window = stageWindow(frame, on: screen)
+        window.title = title
+        return window
+    }
+
+    func playbackWindow(_ frame: CGRect, on screen: PlatformScreen, routingKeysTo parent: HandlerWindow?) -> StageWindow {
+        let window = stageWindow(frame, on: screen)
+        var isRouting = false
+        window.router.setKey(LoomWindowRouter.anyKey, with: window, priority: .supreme) { [weak window, weak parent] event in
+            guard let window, window.isKeyWindow, !isRouting else { return .rejected }
+            isRouting = true
+            defer { isRouting = false }
+            return [window.router, parent?.router].contains { $0?.key(event, isKeyWindow: { true }) == .invoked } ? .invoked : .invokeNext
+        }
+        return window
+    }
+
+    private func stageWindow(_ frame: CGRect, on screen: PlatformScreen?) -> PortableWindow {
+        let window = PortableWindow(size: frame.size), corner = screen?.frame.origin ?? .zero
+        window.startHidden(at: CGPoint(x: corner.x + frame.minX, y: corner.y + frame.minY))
         return window
     }
 

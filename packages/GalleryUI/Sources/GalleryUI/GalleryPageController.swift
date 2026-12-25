@@ -23,7 +23,7 @@ final class GMagnifyView: HostedPage {
     var mouseInContent: Bool { view.mouseInContent }
 
     static func makeMagnifyView(_ contentView: LoomHost, contentSize: CGSize) -> LoomMagnifyView {
-        let view = LoomMagnifyView(contentView.appKitView!, contentSize: contentSize)
+        let view = LoomMagnifyView(contentView as? LoomPlatformView ?? LoomHostView(frame: .zero), contentSize: contentSize)
         view.autoresizesSubviews = false
         return view
     }
@@ -807,7 +807,7 @@ public final class GalleryPageController: PageStripSource {
 
     private func animate(oldRect: CGRect, newRect: CGRect, opening: Bool, context: any AccountContextProtocol, contents: GPreviewValue, copy: LoomHost, completion: @escaping () -> Void, stableId: AnyHashable, addAccesoryOnCopiedView: (((AnyHashable?, LoomHost)) -> Void)? = nil) {
         lockedTransition = true
-        guard let copyView = copy.appKitView else { lockedTransition = false; completion(); return }
+        guard let copyView = copy as? LoomPlatformView else { lockedTransition = false; completion(); return }
         let newView = LoomLayerSlot(flipped: false).view
         newView.frame = newRect
         newView.wantsLayer = true
@@ -876,7 +876,7 @@ public final class GalleryPageController: PageStripSource {
 
 extension MGalleryItem {
     func applyMediaRotation(_ orientation: GalleryTurn?, to host: LoomHost, setRotation: (GalleryTurn?) -> Void) {
-        let container = host.appKitView
+        let container = host as? LoomPlatformView
         if orientation != nil { container?.layer?.contents = nil }
         setRotation(orientation)
         if let magnify = magnifyPage, container?.superview === magnify.view {

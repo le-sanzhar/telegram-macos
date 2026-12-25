@@ -354,7 +354,10 @@ public class GalleryViewer {
         if let backdrop = chrome.backdrop { pager.view.layer?.insertSublayer(backdrop.layer, at: 0) }
         self.window.contentHost?.attachSlot(self.pager.view, below: nil)
         if let controlsView = self.controlsController?.view {
-            self.window.contentHost?.attachSlot(controlsView, below: nil)
+            if let content = self.window.contentHost {
+                controlsView.frame = content.measuredFromBottom(controlsView.frame)
+                content.attachSlot(controlsView, below: nil)
+            }
             self.pager.controlsView = controlsView
         }
     }

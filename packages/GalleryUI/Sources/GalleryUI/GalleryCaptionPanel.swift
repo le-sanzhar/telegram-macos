@@ -154,12 +154,13 @@ final class GalleryCaptionPanel {
         let generation = folding.begin()
         let current = layoutFrame
         let union = view.frame.union(final)
+        let measured = { [view] in view.parentHost?.measuredFromBottom($0) ?? $0 }
         view.frame = union
-        setBox(GalleryCaptionFold.insets(of: current, in: union))
+        setBox(GalleryCaptionFold.insets(of: measured(current), in: measured(union)))
         screen.view.updateNow()
         folding.move(to: final)
         screen.view.runtime.animateNextFlush(0.2, curve: LoomCurve(kind: .timing("easeOut"), duration: 0.2, delay: 0))
-        setBox(GalleryCaptionFold.insets(of: final, in: union), animated: true)
+        setBox(GalleryCaptionFold.insets(of: measured(final), in: measured(union)), animated: true)
         refresh(animated: true)
         delay(0.2 + 1.0 / 60.0) { [weak self] in
             guard let self, self.folding.isCurrent(generation) else { return }

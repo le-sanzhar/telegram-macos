@@ -3,6 +3,7 @@ import AppKit
 #endif
 import LoomCore
 import LoomTelegram
+import LoomUI
 import InputDataUI
 import MediaPlayerCore
 import PlatformServices
@@ -44,6 +45,16 @@ final class GalleryInteractionPolicyTests: XCTestCase {
     #endif
     func testGIFQuarterTurnCentersThePlayer() {
         XCTAssertEqual(policy.gifPlayerFrame(size: CGSize(width: 320, height: 180), quarterTurn: true), CGRect(x: 70, y: -70, width: 180, height: 320))
+    }
+    func testThePhotoClearsTheControlsWhereverTheTopIs() {
+        for flipped in [false, true] {
+            let pager = LoomLayerSlot(flipped: flipped, interactive: true).view
+            pager.frame = CGRect(x: 0, y: 0, width: 900, height: 600)
+            let photo = policy.pagerLayout(frame: pager.bounds, in: pager, insets: PlatformEdgeInsets(top: 0, left: 0, bottom: 95, right: 0), item: CGSize(width: 1600, height: 1200)).presentation
+            XCTAssertEqual(pager.measuredFromBottom(photo), CGRect(x: 113, y: 95, width: 674, height: 505))
+            let badge = policy.liveBadgeOrigin(frame: photo, size: CGSize(width: 60, height: 30), in: pager)
+            XCTAssertEqual(pager.measuredFromBottom(CGRect(origin: badge, size: CGSize(width: 60, height: 30))), CGRect(x: 129, y: 560, width: 60, height: 30))
+        }
     }
     func testBundledPagerPolicyUsesTheLatestPointerFacts() {
         XCTAssertEqual(policy.decide("pagerClick", 80, 1000, true, false, false, false), "edge")

@@ -801,7 +801,7 @@ public class GalleryViewer {
     }
 
     public func showControlsPopover(_ control: LoomPresentationHost) {
-        guard let window = control.window else { return }
+        guard let window = control.hostWindow else { return }
         let point = control.convert(CGPoint(x: control.bounds.midX, y: control.bounds.midY), to: nil)
         guard let event = Platform.current.input.pointerEvent(.mouseUp, at: point, in: window) else { return }
         let _savedGifsCount: Signal<[RecentMediaItem], NoError> = context.account.postbox.itemCollectionsView(orderedItemListCollectionIds: [Namespaces.OrderedItemList.CloudRecentGifs], namespaces: [Namespaces.ItemCollection.CloudStickerPacks], aroundIndex: nil, count: 100) |> take(1) |> map {

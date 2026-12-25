@@ -21,13 +21,20 @@ enum UITestBootstrap {
         TestImages.registerNamedImages()
         let image: (TelegramThemeImage) -> LoomImage = { LoomImage(TestImages.stub(String(describing: $0))) }
         #else
-        let blank = LoomPixelImage(width: 16, height: 16, bytesPerRow: 64, pixels: [UInt8](repeating: 255, count: 1024))!
+        let pixels = [UInt8](repeating: 255, count: 1024)
+        let blank = LoomPixelImage(width: 16, height: 16, bytesPerRow: 64, pixels: pixels)!
         let image: (TelegramThemeImage) -> LoomImage = { _ in LoomImage(blank, size: CGSize(width: 16, height: 16)) }
         LoomStandardLibrary.environmentQueries["text.measure"] = { args, _ in
-            .list([.double(Double((args.first?.text ?? "").count) * 7), .double(16), .int(1)])
+            let width = Double(args.first?.text.count ?? 0) * 7
+            return .list([.double(width), .double(16), .int(1)])
         }
         LoomStandardLibrary.environmentQueries["text.clusters"] = { args, _ in
-            .list((args.first?.text ?? "").enumerated().map { .record(["index": .int($0.offset), "text": .string(String($0.element)), "font": .string("Emoji")]) })
+            let text = args.first?.text ?? ""
+            let clusters: [Value] = text.enumerated().map { index, character in
+                let fields: [String: Value] = ["index": .int(index), "text": .string(String(character)), "font": .string("Emoji")]
+                return .record(fields)
+            }
+            return .list(clusters)
         }
         #endif
         TelegramThemeHooks.install(TelegramThemeHooks(

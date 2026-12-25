@@ -41,8 +41,9 @@ final class PeerCallLoomAvatarTests: PeerCallTestCase {
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (LoomPixelImage?, Bool) -> Void) -> LoomImageRequest? {
             loads.append((name, size))
-            let side = Int(size.width * scale)
-            update(LoomPixelImage(width: side, height: side, bytesPerRow: side * 4, pixels: [UInt8](repeating: 255, count: side * side * 4)), false)
+            var drawing = LoomPictureDrawing(size: size, scale: scale)
+            drawing.fillEllipse(CGRect(origin: .zero, size: size), LoomColor(red: 1, green: 0, blue: 0, alpha: 1))
+            update(drawing.image(), false)
             onLoad?(name)
             return nil
         }

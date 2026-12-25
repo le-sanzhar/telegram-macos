@@ -1,26 +1,29 @@
-import LoomAppKit
+#if os(macOS)
+import AppKit
+#endif
 import LoomCore
 import LoomTelegram
 import InputDataUI
 import MediaPlayerCore
+import PlatformServices
 import XCTest
 @testable import GalleryUI
 
-private final class CandidateWindow: NSWindow {
-    var shown = true, keyable = true
-    override var isVisible: Bool { shown }
-    override var canBecomeKey: Bool { keyable }
-}
-
 final class GalleryInteractionPolicyTests: XCTestCase {
     private let policy = GalleryInteractionPolicy()
-    private func candidate(_ level: NSWindow.Level = .screenSaver, shown: Bool = true, keyable: Bool = true) -> CandidateWindow {
-        _ = NSApplication.shared
-        let window = CandidateWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: .borderless, backing: .buffered, defer: false)
-        (window.level, window.shown, window.keyable, window.isReleasedWhenClosed) = (level, shown, keyable, false)
-        return window
-    }
+    #if os(macOS)
     func testKeysStayWithTheViewerUntilAnEligibleWindowCompetes() {
+        final class CandidateWindow: NSWindow {
+            var shown = true, keyable = true
+            override var isVisible: Bool { shown }
+            override var canBecomeKey: Bool { keyable }
+        }
+        func candidate(_ level: NSWindow.Level = .screenSaver, shown: Bool = true, keyable: Bool = true) -> CandidateWindow {
+            _ = NSApplication.shared
+            let window = CandidateWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: .borderless, backing: .buffered, defer: false)
+            (window.level, window.shown, window.keyable, window.isReleasedWhenClosed) = (level, shown, keyable, false)
+            return window
+        }
         let viewer = candidate()
         let ineligible = [candidate(shown: false), candidate(keyable: false), candidate(.popUpMenu)]
         XCTAssertNil(Platform.current.application.competingWindow(excluding: viewer))
@@ -38,6 +41,7 @@ final class GalleryInteractionPolicyTests: XCTestCase {
         XCTAssertTrue(GalleryViewer.keyOwner(for: viewer) === viewer)
         withExtendedLifetime(ineligible) {}
     }
+    #endif
     func testGIFQuarterTurnCentersThePlayer() {
         XCTAssertEqual(policy.gifPlayerFrame(size: CGSize(width: 320, height: 180), quarterTurn: true), CGRect(x: 70, y: -70, width: 180, height: 320))
     }

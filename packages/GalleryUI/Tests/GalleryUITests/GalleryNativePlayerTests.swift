@@ -1,5 +1,4 @@
 import Foundation
-import LoomAppKit
 import Postbox
 import SwiftSignalKit
 import TelegramCore

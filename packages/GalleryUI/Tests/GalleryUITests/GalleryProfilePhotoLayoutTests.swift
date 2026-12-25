@@ -1,7 +1,12 @@
+#if os(macOS)
 import AppKit
+#endif
+import FoundationUtils
 import InputDataUI
 import LoomCore
-import LoomAppKit; import FoundationUtils; import Colors
+import LoomSignalBridge
+import LoomUI
+import PlatformServices
 import XCTest
 @testable import GalleryUI
 
@@ -21,19 +26,18 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
     func pageTransitionEnded() {}
 
     func testOpeningSecondHistoryPhotoHasAMountedGalleryPage() {
-        _ = NSApplication.shared
-        let window = NSWindow(contentRect: pageFrame, styleMask: .borderless, backing: .buffered, defer: false)
-        let pager = HostedPageStrip()
+        let window = Hosts.current.popupWindow(pageFrame)
+        let pager = Hosts.current.pageStrip()
         let slot = GalleryPageController.makePager()
         slot.view.frame = pageFrame
-        window.contentView = slot.view
+        window.contentHost?.attachSlot(slot.view, below: nil)
         pager.install(in: slot.view, source: self, cacheLimit: 10)
         pager.arrangedObjects = [2, 3, 4]
         pager.completeTransition()
         pager.selectedIndex = 1
         pager.completeTransition()
         XCTAssertTrue(prepared.contains(3))
-        XCTAssertTrue((pager.selectedPage as? GMagnifyView)?.view.window === window)
+        XCTAssertTrue((pager.selectedPage as? GMagnifyView)?.view.hostWindow === window)
     }
 
     func testGalleryChromeReadsLoomMetrics() {
@@ -46,19 +50,18 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
         XCTAssertEqual(custom.alpha, 235.0 / 255, accuracy: 0.00001)
     }
 
-    private final class PinchEvent: NSEvent {
-        override var type: NSEvent.EventType { .magnify }
-        override var magnification: CGFloat { 0.5 }
-        override var phase: NSEvent.Phase { .changed }
-        override var locationInWindow: NSPoint { NSPoint(x: 150, y: 100) }
-    }
-
-    private final class SmartZoomEvent: NSEvent {
-        override var type: NSEvent.EventType { .smartMagnify }
-        override var locationInWindow: NSPoint { NSPoint(x: 150, y: 100) }
-    }
-
+    #if os(macOS)
     func testPinchOverPhotoSelectionOverlayZoomsOnce() {
+        final class PinchEvent: NSEvent {
+            override var type: NSEvent.EventType { .magnify }
+            override var magnification: CGFloat { 0.5 }
+            override var phase: NSEvent.Phase { .changed }
+            override var locationInWindow: NSPoint { NSPoint(x: 150, y: 100) }
+        }
+        final class SmartZoomEvent: NSEvent {
+            override var type: NSEvent.EventType { .smartMagnify }
+            override var locationInWindow: NSPoint { NSPoint(x: 150, y: 100) }
+        }
         _ = NSApplication.shared
         let frame = NSRect(x: 0, y: 0, width: 300, height: 200)
         let photo = NSView(frame: frame)
@@ -74,20 +77,20 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
         overlay.smartMagnify(with: SmartZoomEvent())
         XCTAssertEqual(page.magnify, 1)
     }
+    #endif
 
     func testPinchRedrawKeepsPhotoSizeAndAnchor() {
-        _ = NSApplication.shared
-        let base = NSSize(width: 750, height: 928)
-        let photo = NSView(frame: .zero)
+        let base = CGSize(width: 750, height: 928)
+        let photo = LoomHostView(frame: .zero)
         let zoom = GMagnifyView.makeMagnifyView(photo, contentSize: base)
         zoom.minMagnify = 0.25
-        zoom.frame = NSRect(origin: .zero, size: base)
+        zoom.frame = CGRect(origin: .zero, size: base)
         for factor: CGFloat in [0.51, 1.67, 0.75, 2.25] {
-            zoom.add(magnify: factor - zoom.magnify, for: NSPoint(x: 215, y: 303))
+            zoom.add(magnify: factor - zoom.magnify, for: CGPoint(x: 215, y: 303))
             let pinched = photo.frame
             let preview = GalleryPhotoPreviewSize(base: base, magnification: zoom.magnify)
-            XCTAssertEqual(preview.renderSize, NSSize(width: ceil(base.width * factor), height: ceil(base.height * factor)))
-            let decoded = factor == 0.51 ? base : NSSize(width: preview.renderSize.width * 2 - 1, height: preview.renderSize.height * 2)
+            XCTAssertEqual(preview.renderSize, CGSize(width: ceil(base.width * factor), height: ceil(base.height * factor)))
+            let decoded = factor == 0.51 ? base : CGSize(width: preview.renderSize.width * 2 - 1, height: preview.renderSize.height * 2)
             let correction = preview.correctedSize(decoded: decoded, scale: 2)
             XCTAssertNil(correction)
             zoom.contentSize = correction ?? preview.base
@@ -96,24 +99,20 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
     }
 
     func testPhotoPreviewOnlyCorrectsRealAspectChangesAtNaturalZoom() {
-        let base = NSSize(width: 600, height: 800)
+        let base = CGSize(width: 600, height: 800)
         let preview = GalleryPhotoPreviewSize(base: base, magnification: 1)
-        XCTAssertNil(preview.correctedSize(decoded: NSSize(width: 1199, height: 1600), scale: 2))
-        XCTAssertEqual(preview.correctedSize(decoded: NSSize(width: 400, height: 300), scale: 2), NSSize(width: 800, height: 600))
-        let rotated = GalleryPhotoPreviewSize(base: NSSize(width: 800, height: 600), magnification: 2)
-        XCTAssertEqual(rotated.renderSize, NSSize(width: 1600, height: 1200))
-        XCTAssertEqual(rotated.base, NSSize(width: 800, height: 600))
-        let small = GalleryPhotoPreviewSize(base: NSSize(width: 400, height: 200), magnification: 8)
-        XCTAssertEqual(small.renderSize, NSSize(width: 3200, height: 1600))
-        let large = GalleryPhotoPreviewSize(base: NSSize(width: 2100, height: 1400), magnification: 8)
-        XCTAssertEqual(large.renderSize, NSSize(width: 8192, height: 5461))
-        let further = GalleryPhotoPreviewSize(base: NSSize(width: 2100, height: 1400), magnification: 16)
+        XCTAssertNil(preview.correctedSize(decoded: CGSize(width: 1199, height: 1600), scale: 2))
+        XCTAssertEqual(preview.correctedSize(decoded: CGSize(width: 400, height: 300), scale: 2), CGSize(width: 800, height: 600))
+        let rotated = GalleryPhotoPreviewSize(base: CGSize(width: 800, height: 600), magnification: 2)
+        XCTAssertEqual(rotated.renderSize, CGSize(width: 1600, height: 1200))
+        XCTAssertEqual(rotated.base, CGSize(width: 800, height: 600))
+        let small = GalleryPhotoPreviewSize(base: CGSize(width: 400, height: 200), magnification: 8)
+        XCTAssertEqual(small.renderSize, CGSize(width: 3200, height: 1600))
+        let large = GalleryPhotoPreviewSize(base: CGSize(width: 2100, height: 1400), magnification: 8)
+        XCTAssertEqual(large.renderSize, CGSize(width: 8192, height: 5461))
+        let further = GalleryPhotoPreviewSize(base: CGSize(width: 2100, height: 1400), magnification: 16)
         XCTAssertEqual(further.renderSize, large.renderSize)
         XCTAssertLessThanOrEqual(max(further.renderSize.width, further.renderSize.height), 8192)
-    }
-
-    private final class FlippedView: NSView {
-        override var isFlipped: Bool { true }
     }
 
     private final class Measurer: TextMeasurer {
@@ -132,7 +131,7 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
             initialState: state, trust: .app)
     }
 
-    private func frame(_ id: String, in runtime: LoomRuntime, hostedBy view: NSView, relativeTo pager: NSView) throws -> CGRect {
+    private func frame(_ id: String, in runtime: LoomRuntime, hostedBy view: LoomPlatformView, relativeTo pager: LoomPlatformView) throws -> CGRect {
         func find(_ element: Element, origin: CGPoint) -> CGRect? {
             let frame = element.frame.offsetBy(dx: origin.x, dy: origin.y)
             if element.style.id == id { return frame }
@@ -145,20 +144,19 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
     }
 
     func testGalleryZoomTracksTheCurrentTileInPagerCoordinates() throws {
-        _ = NSApplication.shared
-        let source = NSWindow(contentRect: NSRect(x: 150, y: 140, width: 400, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
-        let target = NSWindow(contentRect: NSRect(x: 50, y: 60, width: 600, height: 550), styleMask: .borderless, backing: .buffered, defer: false)
+        let source = Hosts.current.popupWindow(CGRect(x: 150, y: 140, width: 400, height: 400))
+        let target = Hosts.current.popupWindow(CGRect(x: 50, y: 60, width: 600, height: 550))
         defer {
             source.orderOut(nil)
             target.orderOut(nil)
         }
-        let grid = FlippedView(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
-        let tile = NSView(frame: NSRect(x: 30, y: 60, width: 70, height: 90))
+        let grid = LoomHostView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        let tile = LoomHostView(frame: CGRect(x: 30, y: 60, width: 70, height: 90))
         let slot = GalleryPageController.makePager(), pager = slot.view
-        pager.frame = NSRect(x: 8, y: 12, width: 500, height: 450)
-        try XCTUnwrap(source.contentView).addSubview(grid)
+        pager.frame = CGRect(x: 8, y: 12, width: 500, height: 450)
+        try XCTUnwrap(source.contentHost).attachSlot(grid, below: nil)
         grid.addSubview(tile)
-        try XCTUnwrap(target.contentView).addSubview(pager)
+        try XCTUnwrap(target.contentHost).attachSlot(pager, below: nil)
         let anchor = InteractionContentAnchor(view: tile)
         func checkPosition() throws {
             let rect = try XCTUnwrap(anchor.resolve()?.frame(in: pager))
@@ -166,11 +164,11 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
             XCTAssertEqual(absolute, source.convertToScreen(grid.convert(tile.frame, to: nil)))
         }
         try checkPosition()
-        tile.setFrameOrigin(NSPoint(x: 50, y: 200))
+        tile.setFrameOrigin(CGPoint(x: 50, y: 200))
         try checkPosition()
         tile.setFrameSize(.zero)
         XCTAssertNil(anchor.resolve()?.frame(in: pager))
-        tile.setFrameSize(NSSize(width: 70, height: 90))
+        tile.setFrameSize(CGSize(width: 70, height: 90))
         tile.removeFromSuperview()
         XCTAssertNil(anchor.resolve()?.frame(in: pager))
         grid.addSubview(tile)
@@ -179,12 +177,12 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
     }
 
     func testGalleryPageResizeKeepsAnAutoresizingVideoAtItsFittedSize() {
-        let video = NSView(frame: .zero)
+        let video = LoomHostView(frame: .zero)
         video.autoresizingMask = [.width, .height]
-        let fitted = NSSize(width: 360, height: 640)
+        let fitted = CGSize(width: 360, height: 640)
         let magnify = GMagnifyView.makeMagnifyView(video, contentSize: fitted)
-        magnify.frame = NSRect(origin: .zero, size: fitted)
-        magnify.frame = NSRect(x: 0, y: 0, width: 1440, height: 900)
+        magnify.frame = CGRect(origin: .zero, size: fitted)
+        magnify.frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
         magnify.updateLayout(size: magnify.bounds.size, animated: false)
         XCTAssertEqual(video.frame.size, fitted)
         XCTAssertEqual(video.frame.midX, 720, accuracy: 1)
@@ -192,13 +190,14 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
     }
 
     func testPublicPhotoBadgeAndCaptionClearGalleryControls() throws {
-        let gallery = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        let window = LoomLayerSlot(flipped: false, interactive: true), gallery = window.view
         let slot = GalleryPageController.makePager(), pager = slot.view
+        gallery.frame = CGRect(x: 0, y: 0, width: 900, height: 600)
         pager.frame = gallery.bounds
         gallery.addSubview(pager)
-        let controls = FlippedView(frame: NSRect(x: 0, y: 0, width: 900, height: GalleryChrome().height))
-        let badge = FlippedView(frame: .zero)
-        let caption = FlippedView(frame: NSRect(origin: .zero, size: GalleryCaptionScroll.panelSize(content: CGSize(width: 140, height: 20))))
+        let controls = LoomHostView(frame: CGRect(x: 0, y: 0, width: 900, height: GalleryChrome().height))
+        let badge = LoomHostView(frame: .zero)
+        let caption = LoomHostView(frame: CGRect(origin: .zero, size: GalleryCaptionScroll.panelSize(content: CGSize(width: 140, height: 20))))
         pager.addSubview(badge)
         gallery.addSubview(controls)
 
@@ -218,7 +217,7 @@ final class GalleryProfilePhotoLayoutTests: XCTestCase, PageStripSource {
         let badgeFrame = try frame("publicPhotoBadge", in: badgeRuntime, hostedBy: badge, relativeTo: pager)
         XCTAssertGreaterThan(badgeFrame.minY, stripFrame.maxY)
         XCTAssertEqual(badgeFrame.midX, stripFrame.midX, accuracy: 1)
-        XCTAssertTrue(gallery.hitTest(NSPoint(x: badgeFrame.midX, y: badgeFrame.midY)) === badge)
+        XCTAssertTrue(gallery.hitTest(CGPoint(x: badgeFrame.midX, y: badgeFrame.midY)) === badge)
 
         pager.addSubview(caption)
         GalleryControlsOverlayLayout.place(badge: badge, caption: caption, in: slot, above: controls)

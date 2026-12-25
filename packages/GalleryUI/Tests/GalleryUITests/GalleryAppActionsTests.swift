@@ -3,7 +3,6 @@ import AppAnalytics
 import ChatModeTypes
 import Postbox
 import PlatformServices
-import LoomAppKit; import Colors
 import TelegramContext
 import TelegramCore
 @testable import GalleryUI

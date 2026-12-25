@@ -51,6 +51,21 @@ final class GalleryWiringTests: XCTestCase {
         func titleChanged(of _: LoomViewWindow) {}
     }
 
+    private final class Screens: LoomWindowPresenter {
+        var shown: [LoomPresentedWindow] = []
+        func present(_ window: LoomPresentedWindow) { if !shown.contains(where: { $0 === window }) { shown.append(window) } }
+        func withdraw(_ window: LoomPresentedWindow) { shown.removeAll { $0 === window } }
+        func place(_: LoomPresentedWindow, _: CGRect) {}
+        func setFullScreen(_: LoomPresentedWindow, _: Bool) {}
+        func setTitle(_: LoomPresentedWindow, _: String) {}
+    }
+
+    private final class OneScreen: PlatformScreens {
+        let main: PlatformScreen? = PlatformScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1200, height: 800), visibleFrame: CGRect(x: 0, y: 0, width: 1200, height: 800), backingScaleFactor: 1)
+        var all: [PlatformScreen] { main.map { [$0] } ?? [] }
+        func observeParameters(_: @escaping () -> Void) -> PlatformObservation { PlatformBlockObservation {} }
+    }
+
     private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gallery-wiring-" + UUID().uuidString)
     private static let programs = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
     private static let film = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../../tools/tests/video-playback/fixtures/h264.mp4").standardizedFileURL
@@ -161,6 +176,55 @@ final class GalleryWiringTests: XCTestCase {
         wait(for: [pressed], timeout: 5)
         control.clearNowPlaying()
         XCTAssertNil(keys.item)
+    }
+
+    private func withViewer(_ media: Media, _ check: (Screens, PortableWindow) throws -> Void) throws {
+        let screens = Screens(), context = try openContext()
+        let message = Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: context.peerId, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1, flags: [], tags: [], globalTags: [], localTags: [], customTags: [],
+                              forwardInfo: nil, author: nil, text: "", attributes: [], media: [media], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+        StartTheme.install { .standart }
+        LoomPresentedWindow.presenter = screens
+        defer {
+            closeGalleryViewer(false)
+            LoomPresentedWindow.presenter = nil
+        }
+        context.openGallery(.media([media], parent: message))
+        XCTAssertTrue(Self.wait(10) { !screens.shown.isEmpty }, "the viewer opens")
+        try check(screens, XCTUnwrap(screens.shown.first as? PortableWindow))
+    }
+
+    private func closes(_ window: LoomPresentedWindow) -> Bool {
+        window.close()
+        return Self.wait(5) {
+            LoomHostMotion.advance(to: LoomHostMotion.now())
+            return !window.isVisible
+        }
+    }
+
+    func testClosingTheWindowOfTheViewerClosesTheViewerAndAnotherPhotoOpens() throws {
+        let file = Self.programs.appendingPathComponent("Logo_64.png").resolvingSymlinksInPath()
+        for id in 1 ... 2 as ClosedRange<Int64> {
+            let photo = TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: id),
+                                           representations: [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 64, height: 64), resource: LocalFileReferenceMediaResource(localFilePath: file.path, randomId: id), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)],
+                                           immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+            try withViewer(photo) { _, window in XCTAssertTrue(closes(window), "photo \(id) closes") }
+        }
+    }
+
+    func testClosingTheFullScreenWindowOfAVideoGivesTheVideoBackToTheViewer() throws {
+        let usual = Platform.current
+        Platform.install(Platform.headless(isolatedHelpers: ProcessIsolatedBackend(directory: Self.programs), screens: OneScreen()))
+        defer { Platform.install(usual) }
+        let video = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: 1), partialReference: nil, resource: LocalFileReferenceMediaResource(localFilePath: Self.film.path, randomId: 1), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: nil,
+                                      attributes: [.Video(duration: 1, size: PixelDimensions(width: 96, height: 64), flags: [], preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
+        try withViewer(video) { screens, window in
+            window.sendEvent(DesktopInputEvent(typeMask: PlatformEventKind.keyDown.mask, kind: .keyDown, hostWindow: window, clickCount: 1, keyPress: 3, location: .zero))
+            let film = try XCTUnwrap(screens.shown.last)
+            XCTAssertFalse(film === window)
+            XCTAssertTrue(closes(film))
+            XCTAssertTrue(film.root.subviews.isEmpty)
+            XCTAssertTrue(closes(window))
+        }
     }
 
     func testTheGalleryKeepsAProtectedPhotoOutOfScreenRecordings() throws {

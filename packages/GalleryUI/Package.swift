@@ -65,6 +65,8 @@ let deps: [(String, String)] = [
     ("InputDataUI", "../InputDataUI"),
     ("FeatureNavigation", "../FeatureNavigation"),
     ("AppAnalytics", "../AppAnalytics"),
+    ("DocumentXPC", "../DocumentXPC"),
+    ("InstantPageRendering", "../InstantPageRendering"),
 ]
 
 package = Package(
@@ -75,7 +77,6 @@ package = Package(
     ],
     dependencies: [
         .package(name: "LockdownMode", path: "../LockdownMode"), .package(name: "PlatformServices", path: "../PlatformServices"), .package(name: "LoomAppKit", path: "../LoomAppKit"),
-        .package(name: "DocumentXPC", path: "../DocumentXPC"),
         .package(name: "Loom", path: "../Loom"),
         .package(name: "LoomTelegram", path: "../LoomTelegram"),
         .package(name: "InputView", path: "../InputView"),

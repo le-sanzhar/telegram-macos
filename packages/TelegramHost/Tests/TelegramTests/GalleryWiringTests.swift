@@ -178,19 +178,24 @@ final class GalleryWiringTests: XCTestCase {
         XCTAssertNil(keys.item)
     }
 
-    private func withViewer(_ media: Media, _ check: (Screens, PortableWindow) throws -> Void) throws {
-        let screens = Screens(), context = try openContext()
-        let message = Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: context.peerId, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1, flags: [], tags: [], globalTags: [], localTags: [], customTags: [],
-                              forwardInfo: nil, author: nil, text: "", attributes: [], media: [media], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+    private func withScreens(_ check: (Screens, StartContext) throws -> Void) throws {
+        let screens = Screens()
         StartTheme.install { .standart }
         LoomPresentedWindow.presenter = screens
         defer {
             closeGalleryViewer(false)
             LoomPresentedWindow.presenter = nil
         }
+        try check(screens, openContext())
+    }
+
+    private func open(_ media: Media, _ context: StartContext, on screens: Screens) throws -> PortableWindow {
+        let message = Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: context.peerId, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1, flags: [], tags: [], globalTags: [], localTags: [], customTags: [],
+                              forwardInfo: nil, author: nil, text: "", attributes: [], media: [media], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+        let before = screens.shown.last
         context.openGallery(.media([media], parent: message))
-        XCTAssertTrue(Self.wait(10) { !screens.shown.isEmpty }, "the viewer opens")
-        try check(screens, XCTUnwrap(screens.shown.first as? PortableWindow))
+        XCTAssertTrue(Self.wait(10) { screens.shown.last.map { $0 !== before } ?? false }, "the viewer opens")
+        return try XCTUnwrap(screens.shown.last as? PortableWindow)
     }
 
     private func closes(_ window: LoomPresentedWindow) -> Bool {
@@ -203,11 +208,13 @@ final class GalleryWiringTests: XCTestCase {
 
     func testClosingTheWindowOfTheViewerClosesTheViewerAndAnotherPhotoOpens() throws {
         let file = Self.programs.appendingPathComponent("Logo_64.png").resolvingSymlinksInPath()
-        for id in 1 ... 2 as ClosedRange<Int64> {
-            let photo = TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: id),
-                                           representations: [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 64, height: 64), resource: LocalFileReferenceMediaResource(localFilePath: file.path, randomId: id), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)],
-                                           immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
-            try withViewer(photo) { _, window in XCTAssertTrue(closes(window), "photo \(id) closes") }
+        try withScreens { screens, context in
+            for id in 1 ... 2 as ClosedRange<Int64> {
+                let photo = TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: id),
+                                               representations: [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 64, height: 64), resource: LocalFileReferenceMediaResource(localFilePath: file.path, randomId: id), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)],
+                                               immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+                XCTAssertTrue(try closes(open(photo, context, on: screens)), "photo \(id) closes")
+            }
         }
     }
 
@@ -217,7 +224,8 @@ final class GalleryWiringTests: XCTestCase {
         defer { Platform.install(usual) }
         let video = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: 1), partialReference: nil, resource: LocalFileReferenceMediaResource(localFilePath: Self.film.path, randomId: 1), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: nil,
                                       attributes: [.Video(duration: 1, size: PixelDimensions(width: 96, height: 64), flags: [], preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
-        try withViewer(video) { screens, window in
+        try withScreens { screens, context in
+            let window = try open(video, context, on: screens)
             window.sendEvent(DesktopInputEvent(typeMask: PlatformEventKind.keyDown.mask, kind: .keyDown, hostWindow: window, clickCount: 1, keyPress: 3, location: .zero))
             let film = try XCTUnwrap(screens.shown.last)
             XCTAssertFalse(film === window)

@@ -1,6 +1,7 @@
 import Foundation
 import InputDataUI
 import LoomUI
+import PlatformServices
 
 struct PeerCallSurfaceUpdate {
     var state: PeerCallState
@@ -61,7 +62,9 @@ final class PeerCallSurface {
         self.media = media
         self.controller = controller
         controller.loadViewIfNeeded(.zero)
+        #if canImport(Darwin)
         loomView?.dragThreshold = 0
+        #endif
         loomView?.passesThroughNonInteractive = true
         loomView?.claimsUnhandledHit = { _ in true }
         media.audioLevel = { [weak controller] level in
@@ -121,7 +124,9 @@ public enum PeerCallChromePrewarm {
     static func run(dark: Bool, environment: LoomUIEnvironment?, onLoaded: ((LoomScreenController, PeerCallMedia) -> Void)?) {
         autoreleasepool {
             _ = try? LoomScreenSource.bundled(id: "call.peer", bundle: .module).bundledDocument()
+            #if canImport(Darwin)
             LoomMaterialWarmup.warm("dark", dark: dark)
+            #endif
             guard let environment else { return }
             let media = PeerCallMedia()
             guard let controller = LoomScreens.controller("call.peer", environment: environment, native: ["media": media]) as? LoomScreenController else { return }

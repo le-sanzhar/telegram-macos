@@ -163,6 +163,23 @@ final class GalleryWiringTests: XCTestCase {
         XCTAssertNil(keys.item)
     }
 
+    func testThePhotoOfTheViewerIsDrawnAboveItsDarkBackground() throws {
+        let photo = TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: 1),
+                                       representations: [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 64, height: 64), resource: LocalFileReferenceMediaResource(localFilePath: Self.programs.appendingPathComponent("Logo_64.png").resolvingSymlinksInPath().path, randomId: 1), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)],
+                                       immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        let context = try openContext(), message = Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: context.peerId, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1, flags: [], tags: [], globalTags: [], localTags: [], customTags: [],
+                                                           forwardInfo: nil, author: nil, text: "", attributes: [], media: [photo], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+        func drawn(_ view: LoomHostView) -> [String] {
+            (view.paintedPicture == nil ? [] : ["photo"]) + view.paintedSubviews.flatMap(drawn) + view.paintedOverlays.filter { $0 is LoomLayerHostRootLayer }.map { _ in "background" }
+        }
+        StartTheme.install { .standart }
+        context.openGallery(.media([photo], parent: message))
+        defer { closeGalleryViewer(false) }
+        let pages = try XCTUnwrap(viewer).pager.view
+        XCTAssertTrue(Self.wait(10) { drawn(pages).contains("photo") }, "\(drawn(pages))")
+        XCTAssertEqual(drawn(pages), ["background", "photo"])
+    }
+
     func testTheGalleryKeepsAProtectedPhotoOutOfScreenRecordings() throws {
         let window = PortableWindow(size: CGSize(width: 800, height: 600)), recorder = Recorder(), page = LoomHostView(frame: window.root.bounds), photo = LoomHostView(frame: CGRect(x: 40, y: 30, width: 320, height: 240)), context = try openContext(window)
         window.system = recorder

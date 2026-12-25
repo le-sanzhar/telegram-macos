@@ -68,4 +68,26 @@ extension PeerCallFrameTests {
         XCTAssertEqual(picture.bounds.size, CGSize(width: 720, height: 560))
         XCTAssertTrue((picture.animationKeys() ?? []).contains { (picture.animation(forKey: $0) as? CASpringAnimation)?.keyPath?.hasPrefix("bounds") == true }, "\(picture.animationKeys() ?? [])")
     }
+
+    func testAOnePointDragMovesThePreview() throws {
+        let camera = CallVideoPictures(frames: .never())
+        camera.videoMetrics = try XCTUnwrap(CallVideoFrame(pixelLayout: .bgra(.init(width: 1280, height: 720)))).metrics
+        let (surface, view) = try surface(CGSize(width: 380, height: 600))
+        let call = makeExternal(.active(startTime: startedSecondsAgo(10), reception: 4, emoji: ""), videoState: .active(true))
+        surface.update(peerCallState(PeerCallState(), applying: call), arguments: arguments, videos: [.init(view: camera, isIncoming: false)])
+        view.updateNow()
+        let handle = view.rect(of: try XCTUnwrap(view.element(withId: "videoHandle")))
+        func event(_ type: NSEvent.EventType, dx: CGFloat) throws -> NSEvent {
+            let point = view.convert(CGPoint(x: handle.midX + dx, y: handle.midY), to: nil)
+            return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        view.mouseDown(with: try event(.leftMouseDown, dx: 0))
+        view.mouseDragged(with: try event(.leftMouseDragged, dx: 1))
+        guard case let .record(drag)? = view.runtime.value(of: "drag") else { return XCTFail("a 1 pt drag did not start") }
+        XCTAssertEqual(drag["dx"]?.asDouble, 1)
+        view.mouseUp(with: try event(.leftMouseUp, dx: 1))
+        XCTAssertEqual(view.runtime.value(of: "drag"), .null)
+        XCTAssertEqual(view.runtime.value(of: "videosSwapped"), .bool(false))
+    }
 }

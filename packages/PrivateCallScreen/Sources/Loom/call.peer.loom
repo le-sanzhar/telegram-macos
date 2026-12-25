@@ -501,6 +501,7 @@ component CallVideos() {
                         drag = ["id": v.id, "x": ox, "y": oy, "dx": dx, "dy": dy]
                     }
                 }
+                .dragThreshold(0)
                 .id("videoHandle")
         }
     }

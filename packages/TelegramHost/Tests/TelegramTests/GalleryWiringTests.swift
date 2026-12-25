@@ -130,6 +130,17 @@ final class GalleryWiringTests: XCTestCase {
         }
     }
 
+    func testALinkOfACaptionReachesTheAppAndItsAnswerComesBack() {
+        var opened: [String] = [], answers: [Bool] = []
+        let hooks = galleryHooks { link, answer in
+            opened.append(link as? String ?? "")
+            answer(opened.count == 1)
+        }
+        for link in ["first", "second"] { hooks.executeLink(link) { answers.append($0) } }
+        XCTAssertEqual(opened, ["first", "second"])
+        XCTAssertEqual(answers, [true, false])
+    }
+
     func testTheGalleryShowsThePicturesOfAnArticleInTheirOrder() {
         let pictures = (1 ... 3).map { TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: $0), representations: [], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: []) }
         let empty = InstantPageCaption(text: .empty, credit: .empty), block = { (picture: TelegramMediaImage) in InstantPageBlock.image(id: picture.imageId, caption: empty, url: nil, webpageId: nil, spoiler: false) }

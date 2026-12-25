@@ -4,7 +4,7 @@ import PackageDescription
 
 let hostLibrary = Context.environment["LOOM_HOST_LIBRARY"] ?? Context.packageDirectory + "/../Loom/Devkit/gpui/target/release"
 let engine = Context.environment["TELEGRAM_ENGINE"] ?? ""
-let packages = ["ApiCredentials", "AppWiring", "AuthUI", "FeatureNavigation", "InputDataUI", "LocalAnimations", "LoomAppKit", "LoomTelegram", "LoomTelegramAPI", "LottiePlayer", "PlatformIsolation", "SettingsUI", "SharedCore", "TelegramContext", "TelegramCoreBackend", "TelegramHelpers", "TelegramMedia", "TelegramMediaImages", "TelegramTheme", "TelegramUtils"]
+let packages = ["ApiCredentials", "AppWiring", "AuthUI", "FeatureNavigation", "GalleryUI", "InputDataUI", "LocalAnimations", "LoomAppKit", "LoomTelegram", "LoomTelegramAPI", "LottiePlayer", "PlatformIsolation", "SettingsUI", "SharedCore", "TelegramContext", "TelegramCoreBackend", "TelegramHelpers", "TelegramMedia", "TelegramMediaImages", "TelegramTheme", "TelegramUtils"]
 
 let shared = ["AvatarEditorUI", "ChatCore", "ChatHistoryModel", "ChatInputPanel", "ChatListUI", "ChatModeTypes", "ChatUI", "InstantPageRendering", "MediaRecorder", "SceneEffects"]
 
@@ -80,6 +80,7 @@ let package = Package(
             .product(name: "ApiCredentials", package: "ApiCredentials"),
             .product(name: "AppWiring", package: "AppWiring"),
             .product(name: "FeatureNavigation", package: "FeatureNavigation"),
+            .product(name: "GalleryUI", package: "GalleryUI"),
             .product(name: "InputDataUI", package: "InputDataUI"),
             .product(name: "IsolatedProcess", package: "PlatformIsolation"),
             .product(name: "LoomCompiler", package: "Loom"),
@@ -90,6 +91,7 @@ let package = Package(
             .product(name: "MediaRecorder", package: "MediaRecorder"),
             .product(name: "PlatformServices", package: "PlatformServices"),
             .product(name: "SharedCore", package: "SharedCore"),
+            .product(name: "TelegramContext", package: "TelegramContext"),
             .product(name: "TelegramEngineBackend", package: "TelegramCoreBackend"),
             .product(name: "TelegramHelpers", package: "TelegramHelpers"),
             .product(name: "TelegramMedia", package: "TelegramMedia"),

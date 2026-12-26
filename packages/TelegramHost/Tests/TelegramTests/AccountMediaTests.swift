@@ -979,19 +979,6 @@ final class AccountMediaTests: XCTestCase {
         return helpers
     }
 
-    private final class Click: LoomInputEvent {
-        let eventKind: LoomEventKind, eventWindow: LoomHostWindow?, locationInWindow: CGPoint
-        let eventPhase: LoomEventPhase = [], eventMomentum: LoomEventPhase = [], eventModifiers: LoomModifierFlags = []
-        let rawScrollDelta: (x: Double, y: Double, count: Int) = (0, 0, 0)
-        let timestamp: TimeInterval = 0, eventNumber = 1, clickCount = 1
-        let deltaX: CGFloat = 0, deltaY: CGFloat = 0, scrollingDeltaX: CGFloat = 0, scrollingDeltaY: CGFloat = 0
-        let hasPreciseScrollingDeltas = false, isDirectionInvertedFromDevice = false, isARepeat = false
-        let magnification: CGFloat = 0, rotation: Float = 0, keyCode: UInt16 = 0
-        let characters: String? = nil, charactersIgnoringModifiers: String? = nil
-
-        init(_ kind: LoomEventKind, in window: PortableWindow, at point: CGPoint) { (eventKind, eventWindow, locationInWindow) = (kind, window, point) }
-    }
-
     func testAModelStaysAFileWithoutTheHelperThatReadsIt() {
         let helpers = useHelpers()
         AppHooks.install { nil }
@@ -1043,7 +1030,7 @@ final class AccountMediaTests: XCTestCase {
         XCTAssertEqual(tile?.runtime.value(of: "loaded"), .bool(true))
 
         let middle = try XCTUnwrap(tile).convert(CGPoint(x: 160, y: 120), to: nil)
-        for kind in [LoomEventKind.primaryDown, .primaryUp] { _ = window.send(Click(kind, in: window, at: middle)) }
+        for kind in [PlatformEventKind.mouseDown, .mouseUp] { window.sendEvent(DesktopInputEvent(typeMask: kind.mask, kind: kind, hostWindow: window, clickCount: 1, location: middle)) }
         XCTAssertTrue(Self.wait { LoomModals.controllers(in: window).count == 1 })
         LoomPopovers.closeAll(in: window)
         for modal in LoomModals.controllers(in: window) { modal.modal?.close() }
@@ -1271,7 +1258,7 @@ final class AccountMediaTests: XCTestCase {
         question.handlePrimary(directInput: true)
         XCTAssertEqual(names(), ["Clock"])
 
-        let click = Click(.primaryUp, in: try XCTUnwrap(context.window as? PortableWindow), at: .zero)
+        let click = try XCTUnwrap(DesktopInputEvent(typeMask: PlatformEventKind.mouseUp.mask, kind: .mouseUp, hostWindow: XCTUnwrap(context.window as? PortableWindow), clickCount: 1, location: .zero).loomEvent)
         LoomView.input.handling(click) { question.handlePrimary(directInput: true) }
         XCTAssertTrue(Self.wait { names() == [] && sheet("plugin.details") == nil })
         XCTAssertNil(account.runtime.registry.record("test.clock"))

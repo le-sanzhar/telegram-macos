@@ -58,27 +58,6 @@ private final class FakePageStripSource: PageStripSource {
     }
 }
 
-private final class Scroll: LoomInputEvent {
-    let eventKind = LoomEventKind.scroll
-    let eventWindow: LoomHostWindow?
-    let eventPhase: LoomEventPhase
-    let scrollingDeltaX: CGFloat, scrollingDeltaY: CGFloat
-    let locationInWindow: CGPoint
-    let timestamp: TimeInterval
-    let eventMomentum: LoomEventPhase = [], eventModifiers: LoomModifierFlags = []
-    let rawScrollDelta = (x: 0.0, y: 0.0, count: 0)
-    let eventNumber = 0, clickCount = 0
-    let deltaX: CGFloat = 0, deltaY: CGFloat = 0, magnification: CGFloat = 0
-    let hasPreciseScrollingDeltas = true, isDirectionInvertedFromDevice = false, isARepeat = false
-    let rotation: Float = 0
-    let keyCode: UInt16 = 0
-    let characters: String? = nil, charactersIgnoringModifiers: String? = nil
-
-    init(_ phase: LoomEventPhase, _ x: CGFloat, _ y: CGFloat, at point: CGPoint, time: TimeInterval, in window: LoomViewWindow) {
-        (eventPhase, scrollingDeltaX, scrollingDeltaY, locationInWindow, timestamp, eventWindow) = (phase, x, y, point, time, window)
-    }
-}
-
 private final class Viewer {
     let window = PortableWindow(size: CGSize(width: 800, height: 600))
     let host = LoomHostView(frame: .zero)
@@ -110,16 +89,21 @@ private final class Viewer {
         }) { first, _ in first }
     }
 
+    static func wheel(_ phase: PlatformScrollPhase, _ x: CGFloat, _ y: CGFloat, at point: CGPoint, time: TimeInterval, in window: PortableWindow) -> LoomInputEvent {
+        DesktopInputEvent(typeMask: PlatformEventKind.scroll.mask, kind: .scroll, timestamp: time, hostWindow: window, scrollingDeltaX: x, scrollingDeltaY: y,
+                          hasPreciseScrollingDeltas: true, location: point, scrollPhase: phase).loomEvent!
+    }
+
     @discardableResult
-    func scroll(_ phase: LoomEventPhase, _ x: CGFloat = 0, _ y: CGFloat = 0, at point: CGPoint = CGPoint(x: 400, y: 300), after: TimeInterval = 0.02) -> Bool {
+    func scroll(_ phase: PlatformScrollPhase, _ x: CGFloat = 0, _ y: CGFloat = 0, at point: CGPoint = CGPoint(x: 400, y: 300), after: TimeInterval = 0.02) -> Bool {
         Self.time += after
-        return window.send(Scroll(phase, x, y, at: point, time: Self.time, in: window))
+        return window.send(Self.wheel(phase, x, y, at: point, time: Self.time, in: window))
     }
 
     func swipe(_ steps: CGFloat...) {
         scroll(.began, steps[0])
-        scroll(.changed, steps[0])
-        for step in steps { scroll(.changed, step) }
+        scroll(.active, steps[0])
+        for step in steps { scroll(.active, step) }
     }
 
     func advance(_ seconds: TimeInterval) {
@@ -194,9 +178,9 @@ final class PortablePageStripTests: XCTestCase {
         XCTAssertEqual(viewer.shown, ["b": 20, "c": 970])
         XCTAssertEqual(viewer.source.events, ["began"])
         XCTAssertEqual([viewer.source.made, viewer.source.prepared], [["c"], ["c"]])
-        viewer.scroll(.changed, -50)
+        viewer.scroll(.active, -50)
         XCTAssertEqual(viewer.shown, ["b": -20, "c": 930])
-        viewer.scroll(.changed, -1050)
+        viewer.scroll(.active, -1050)
         XCTAssertEqual(viewer.shown, ["b": -740, "c": 210])
         XCTAssertEqual(viewer.strip?.selectedIndex, 1)
     }
@@ -244,7 +228,7 @@ final class PortablePageStripTests: XCTestCase {
     }
 
     func testAShortOrACancelledSwipeGoesBack() {
-        for (distance, end) in [(-200, .ended), (-900, .cancelled)] as [(CGFloat, LoomEventPhase)] {
+        for (distance, end) in [(-200, .ended), (-900, .cancelled)] as [(CGFloat, PlatformScrollPhase)] {
             let viewer = Viewer(["a", "b", "c"], at: 1)
             viewer.swipe(distance)
             viewer.scroll(end, after: 0.2)
@@ -288,7 +272,7 @@ final class PortablePageStripTests: XCTestCase {
         let viewer = Viewer(["a", "b", "c"], at: 1)
         viewer.swipe(-100, 150)
         XCTAssertEqual(viewer.shown, ["b": 140, "a": -660])
-        viewer.scroll(.changed, 250)
+        viewer.scroll(.active, 250)
         XCTAssertEqual(viewer.shown, ["b": 340, "a": -460])
         viewer.scroll(.ended, after: 0.2)
         viewer.advance(0.51)
@@ -315,29 +299,29 @@ final class PortablePageStripTests: XCTestCase {
         var scrolls = 0
         caption.onHostScrollWheel = { _ in scrolls += 1; return true }
         viewer.host.addSubview(caption)
-        for phase in [.began, .changed, .ended] as [LoomEventPhase] { viewer.scroll(phase, -10, at: CGPoint(x: 400, y: 500)) }
+        for phase in [.began, .active, .ended] as [PlatformScrollPhase] { viewer.scroll(phase, -10, at: CGPoint(x: 400, y: 500)) }
         XCTAssertEqual(scrolls, 3)
         XCTAssertTrue(viewer.source.events.isEmpty)
         viewer.strip?.selectedIndex = 2
         XCTAssertTrue(viewer.host.subviews.last === caption)
         viewer.swipe(100)
         viewer.source.isLocked = false
-        viewer.scroll(.changed, 100, at: CGPoint(x: 400, y: 500))
+        viewer.scroll(.active, 100, at: CGPoint(x: 400, y: 500))
         XCTAssertEqual(viewer.shown, ["c": 260, "b": -540])
         XCTAssertEqual(scrolls, 3)
     }
 
     func testOnlyASidewaysTouchTurns() {
         let viewer = Viewer(["a", "b", "c"], at: 1)
-        for (phase, x, y) in [(.began, 0, -9), (.began, -9, -9), ([], -9, 0), (.changed, -9, 0)] as [(LoomEventPhase, CGFloat, CGFloat)] {
+        for (phase, x, y) in [(.began, 0, -9), (.began, -9, -9), (.none, -9, 0), (.active, -9, 0)] as [(PlatformScrollPhase, CGFloat, CGFloat)] {
             viewer.scroll(phase, x, y)
             XCTAssertTrue(viewer.source.events.isEmpty)
         }
         viewer.swipe(-100)
-        viewer.scroll([], -500)
+        viewer.scroll(.none, -500)
         XCTAssertEqual(viewer.shown, ["b": 20, "c": 820])
         let other = PortableWindow(size: CGSize(width: 100, height: 100))
-        _ = other.send(Scroll(.ended, 0, 0, at: .zero, time: 0, in: other))
+        _ = other.send(Viewer.wheel(.ended, 0, 0, at: .zero, time: 0, in: other))
         XCTAssertEqual(viewer.source.events, ["began"])
         viewer.scroll(.began, -9)
         viewer.advance(0.51)
@@ -397,7 +381,7 @@ final class PortablePageStripTests: XCTestCase {
                 viewer.strip.map(change)
                 XCTAssertEqual(viewer.source.events, start + events)
                 XCTAssertEqual(viewer.shown, shown)
-                viewer.scroll(.changed, -400)
+                viewer.scroll(.active, -400)
                 viewer.scroll(.ended)
                 viewer.advance(1)
                 XCTAssertEqual(viewer.source.events, start + events)
@@ -463,7 +447,7 @@ final class PortablePageStripTests: XCTestCase {
             viewer.host.removeFromSuperview()
             XCTAssertEqual(viewer.source.events, events)
             XCTAssertEqual(viewer.shown, shown)
-            XCTAssertFalse(viewer.scroll(.changed, -400))
+            XCTAssertFalse(viewer.scroll(.active, -400))
             viewer.advance(1)
             XCTAssertEqual(viewer.source.events, events)
             viewer.strip?.animateSelection(to: 0)
@@ -482,7 +466,7 @@ final class PortablePageStripTests: XCTestCase {
             XCTAssertNil(strip)
             let events = viewer.source.events
             viewer.source.isLocked = false
-            viewer.scroll(.changed, -400)
+            viewer.scroll(.active, -400)
             viewer.advance(1)
             XCTAssertEqual(viewer.source.events, events)
         }

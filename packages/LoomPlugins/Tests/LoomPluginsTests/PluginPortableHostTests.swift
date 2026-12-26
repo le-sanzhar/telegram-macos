@@ -167,6 +167,20 @@ final class PluginPortableHostTests: XCTestCase {
     }
     #endif
 
+    func testAPanelKeepsItsUpperEdgeWhereWindowsCountFromTheTop() throws {
+        PluginMemoryWindow.top = 1000
+        defer { PluginMemoryWindow.top = nil }
+        let h = try harness(), panel = try item(h, .floatingPanel)
+        _ = try h.interface.panels.open(panel, session: h.runtime.open(panel, context: .floatingPanel(nil)))
+        let window = try XCTUnwrap(h.windows.all.first), open = window.frame, emit = try XCTUnwrap((window.content as? LoomView)?.onEmit)
+        XCTAssertEqual(open.minY, h.parent.frame.minY + 40)
+        emit("collapse", [])
+        XCTAssertEqual([window.frame.minY, window.frame.height], [open.minY, 70])
+        window.setFrame(window.frame.offsetBy(dx: 0, dy: 50))
+        emit("collapse", [])
+        XCTAssertEqual(window.frame, open.offsetBy(dx: 0, dy: 50))
+    }
+
     func testConfirmationAcceptsOnlyAHardwareClickOrKeyDuringDirectInput() throws {
         let h = try harness()
         var closes = 0

@@ -46,8 +46,9 @@ final class GalleryWiringTests: XCTestCase {
 
     private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gallery-wiring-" + UUID().uuidString)
     private static let programs = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-    private static func screens(_ screens: PlatformScreen...) -> PlatformServicing {
-        Platform.headless(isolatedHelpers: ProcessIsolatedBackend(directory: programs), screens: PlatformScreensStore(initial: screens, readLayout: { screens }, readScreens: { $0 }, observeChanges: { _ in PlatformBlockObservation {} }), input: WindowInput.start())
+    private let windows = HeadlessWindows()
+    private func screens(_ screens: PlatformScreen...) -> PlatformServicing {
+        Platform.headless(windows: windows, isolatedHelpers: ProcessIsolatedBackend(directory: Self.programs), screens: PlatformScreensStore(initial: screens, readLayout: { screens }, readScreens: { $0 }, observeChanges: { _ in PlatformBlockObservation {} }), input: WindowInput.start())
     }
 
     private static let film = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../../tools/tests/video-playback/fixtures/h264.mp4").standardizedFileURL
@@ -213,7 +214,7 @@ final class GalleryWiringTests: XCTestCase {
 
     func testClosingTheFullScreenWindowOfAVideoGivesTheVideoBackToTheViewer() throws {
         let usual = Platform.current
-        Platform.install(Self.screens(PlatformScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1200, height: 800), visibleFrame: CGRect(x: 0, y: 0, width: 1200, height: 800), backingScaleFactor: 1)))
+        Platform.install(screens(PlatformScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1200, height: 800), visibleFrame: CGRect(x: 0, y: 0, width: 1200, height: 800), backingScaleFactor: 1)))
         defer { Platform.install(usual) }
         try withScreens { screens, context in
             let window = try open(Self.video, context, on: screens)
@@ -228,7 +229,7 @@ final class GalleryWiringTests: XCTestCase {
 
     private func withFilm(_ check: (PortableWindow, SVideoView) throws -> Void) throws {
         let usual = Platform.current
-        Platform.install(Self.screens(
+        Platform.install(screens(
             PlatformScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1920, height: 1080), visibleFrame: CGRect(x: 0, y: 40, width: 1920, height: 1040), backingScaleFactor: 1),
             PlatformScreen(displayID: 2, frame: CGRect(x: 1920, y: 360, width: 1280, height: 720), visibleFrame: CGRect(x: 1920, y: 400, width: 1280, height: 680), backingScaleFactor: 2)
         ))
@@ -274,9 +275,28 @@ final class GalleryWiringTests: XCTestCase {
         }
     }
 
+    private func page(_ view: LoomHostView) -> LoomView? {
+        (view as? LoomView).flatMap { $0.runtime.value(of: "controlsHidden") == nil ? nil : $0 } ?? view.subviews.lazy.compactMap(page).first
+    }
+
+    func testADoubleClickClosesTheFilmAndOnAButtonDoesNot() throws {
+        try withFilm { film, video in
+            windows.update(film) { $0 = PlatformWindowState(isVisible: true, isOrderedIn: true) }
+            windows.bringToFront(film, frame: film.frame)
+            let page = try XCTUnwrap(page(video))
+            page.handle("controlsReveal")
+            film.root.layoutSubtreeIfNeeded()
+            let button = page.rect(of: try XCTUnwrap(page.element(id: "pipVolumeToggle")))
+            for (point, closes) in [(CGPoint(x: button.midX, y: button.midY), false), (CGPoint(x: 60, y: page.bounds.midY), true)] {
+                film.sendEvent(DesktopInputEvent(typeMask: PlatformEventKind.mouseDown.mask, kind: .mouseDown, hostWindow: film, clickCount: 2, location: page.point(point, toHost: nil)))
+                XCTAssertEqual(film.isVisible, !closes)
+            }
+            XCTAssertFalse(hasPictureInPicture)
+        }
+    }
+
     func testOutsideTheMacTheSystemCarriesTheFilmByItsBackground() throws {
         try withFilm { film, video in
-            func page(_ view: LoomHostView) -> LoomView? { (view as? LoomView).flatMap { $0.runtime.value(of: "controlsHidden") == nil ? nil : $0 } ?? view.subviews.lazy.compactMap(page).first }
             guard case let .record(data)? = page(video)?.runtime.value(of: "data") else { return XCTFail("the film has no page") }
             XCTAssertEqual(data["isPipMode"], .bool(true))
             XCTAssertEqual(data["isCarriedBySystem"], .bool(true))

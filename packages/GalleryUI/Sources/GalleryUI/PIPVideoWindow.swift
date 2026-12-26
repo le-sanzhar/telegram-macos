@@ -63,7 +63,7 @@ private final class PictureInPictureSession {
         events.set(.mouseDown, with: self, priority: .low) { [weak self] event in
             if let self, event.clickCount == 2,
                Platform.current.application.windowHit(at: Platform.current.input.mouseLocation)?.window === self.panel,
-               self.panel.host(at: event.locationInWindow) is MediaPlayerView {
+               self.isFilm(at: event.locationInWindow) {
                 self.hide()
             }
             return .invoked
@@ -97,6 +97,12 @@ private final class PictureInPictureSession {
         }))
 
         self.control.setMode(.pip)
+    }
+
+    private func isFilm(at point: CGPoint) -> Bool {
+        let host = panel.host(at: point)
+        if panel.isManagedBySystem, let page = host as? LoomView { return !page.hasControl(at: page.point(point, fromHost: nil)) }
+        return host is MediaPlayerView
     }
 
     private func updateQuarterTurn(_ quarter: Bool) {
@@ -147,7 +153,7 @@ private final class PictureInPictureSession {
 
     private func findAndMoveToCorner() {
         guard let visible = panel.visibleScreenFrame else { return }
-        let frame = panel.screenFrame(pipAdjustedFrame(panel.screenFrame(panel.frame), in: panel.screenFrame(visible)))
+        let frame = panel.screenFrame(pipAdjustedFrame(panel.screenFrame(panel.frame), in: visible))
         if frame != panel.frame { panel.glide(to: frame) }
     }
 

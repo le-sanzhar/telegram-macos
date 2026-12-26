@@ -79,14 +79,9 @@ final class PortableAuxiliaryWindow: PortableWindow, PlatformAuxiliaryWindow {
     func setFrame(_ frame: CGRect) { setFrame(frame, display: true) }
     func glide(to frame: CGRect) { if !frame.isEmpty { setFrame(frame) } }
 
-    func screenFrame(_ frame: CGRect) -> CGRect {
-        guard let top = Platform.current.screens.primary?.frame.maxY else { return frame }
-        return CGRect(x: frame.minX, y: top - frame.maxY, width: frame.width, height: frame.height)
-    }
-
     override var visibleScreenFrame: CGRect? {
         let screens = Platform.current.screens
-        return (screens.screen(for: screenFrame(frame)) ?? screens.main).map { screenFrame($0.visibleFrame) }
+        return (screens.screen(for: screenFrame(frame)) ?? screens.main)?.visibleFrame
     }
 
     func show(makingKey: Bool) { makingKey ? makeKeyAndOrderFront(nil) : orderFront(nil) }

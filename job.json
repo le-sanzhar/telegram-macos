@@ -9,25 +9,9 @@
    "name": "film-window",
    "commit": "d78b5c6a2be5ba0e933795a7fcde7996df7cda97",
    "before": "7912f70806962dbbbc7ba1d73883192d60817ac9",
-   "linux": [
-    "GalleryUI",
-    "SharedCore",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
-   ],
+   "linux": [],
    "windows": [
-    "GalleryUI",
-    "RichTextEditorViews",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "ChatExportUI",
-    "PlatformServices",
-    "SharedCore",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "TelegramMedia",
-    "StarsUI",
-    "CallVideoLayer",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
+    "RichTextEditorViews"
    ]
   }
  ]

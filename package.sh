@@ -13,16 +13,22 @@ export TELEGRAM_ENGINE=$NE LOOM_HOST_LIBRARY=$NH CLIENT_CALLS_LIBRARY=$NH; L=$RO
 # The build tools of Loom name loom_bridge themselves, so the crates of the app are there for every package, on Windows in the folder where Loom looks for them. The folder is also named: the check of that library in Loom doesn't find rust/app on Windows and stops the build.
 # A program has only one library in Rust: the tests take the window library where the package has it, else the crates of the app.
 cp $ROOT/r/* $H/; [ "$RUNNER_OS" = Linux ] || { mkdir -p $T/rust/app/build; cp $ROOT/r/telegram_rust.dll.lib $T/rust/app/build/loom_bridge.lib; export LOOM_RUST_LIBRARY=${NROOT}t/rust/app/build; }
-if [ -f $H/loom_gpui.lib ]; then F+=(-Xlinker $NH/loom_gpui.lib); elif [ -f $H/libloom_gpui.so ]; then F+=(-Xlinker -lloom_gpui)
+# loom_gpui.dll takes TaskDialogIndirect from comctl32 version 6, so on Windows every program with it, the build tools too, needs the manifest and the stack that Devkit/desktop/windows/test.sh of Loom gives them
+ends() { $PY -B "$NCI/ends.py" "$(cygpath -m "$1")" "${@:2}"; }
+M=$NROOT't/packages/Loom/Devkit/desktop/windows/Tests.manifest'; export MSYS2_ARG_CONV_EXCL='/STACK:;/MANIFEST:;/MANIFESTINPUT:'
+if [ -f $H/loom_gpui.lib ]; then F+=(-Xlinker $NH/loom_gpui.lib -Xlinker /STACK:8388608 -Xlinker /MANIFEST:EMBED -Xlinker /MANIFESTINPUT:$M); . "$CI/manifest.sh"; elif [ -f $H/libloom_gpui.so ]; then F+=(-Xlinker -lloom_gpui)
 elif [ "$RUNNER_OS" = Windows ]; then F+=(-Xlinker $NH/telegram_rust.dll.lib); else F+=(-Xlinker -lloom_bridge); fi
 if [ "$RUNNER_OS" = Linux ]; then echo $H > /etc/ld.so.conf.d/checks.conf; ldconfig; ldconfig -p | grep -E 'libloom_(bridge|gpui).so'; [ -n "$(ldconfig -p | grep libloom_bridge.so)" ] || { say "$PACKAGE: the loader doesn't see the Rust of the app"; exit 1; }; fi
 # the build tools run during the build, so on Windows the libraries also stand beside them
 if [ "$RUNNER_OS" = Windows ]; then { O=$(cygpath -u "$(cd $T/packages/$PACKAGE; swift build "${F[@]}" --show-bin-path)") && mkdir -p "$O" && cp $H/*.dll "$O"/; } || say "$PACKAGE: the libraries are only on PATH"; fi
+# a build tool that Windows stops leaves no words in the log: the whole log, then every tool by hand with its exit code
+tools() { echo "::group::the whole build log, $1"; cut -c1-2000 $L/$1-build.log; echo '::endgroup::'; echo "::group::the same build, verbose"; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests -v) 2>&1 | cut -c1-3000 | tail -400; echo '::endgroup::'
+  find /d/b -name '*-tool.exe' | while read -r one; do say "$PACKAGE $1: $(basename "$one") by hand ends with $(ends "$one" 'D:/tool-out')"; done; }
 rust() { git -C $T rev-parse HEAD:rust HEAD:packages/Loom; }; RUST=$(rust)
 # the commit before, with the same repair; its Rust has to be the same, because the library is built once
 older() { say "$1, ${BEFORE:0:9}"; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; build before; }
 build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests) > $L/$1-build.log 2>&1 || c=$?; say "$WORK $PACKAGE $RUNNER_OS $1: build $([ $c = 0 ] && echo passed || echo "FAILED ($c)") in $((SECONDS - s)) s"
-  [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; return 1; }
+  [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; [ "$RUNNER_OS" != Windows ] || tools $1; return 1; }
   [ "$RUNNER_OS" = Windows ] || find $ROOT/b/ -type f \( -name '*.xctest' -o -name '*-test-runner' \) -perm -u+x | while read -r one; do echo "$(basename "$one"): $(readelf -d "$one" 2> /dev/null | grep -oE 'libloom_(bridge|gpui)[.]so' | sort -u | tr '\n' ' ')"; done
   [ $PACKAGE != TelegramHost ] || (cd $T/packages/$PACKAGE; $PY -B "$NCI/beside.py" "${NROOT}t" "$(swift build "${F[@]}" --show-bin-path)") || say "$PACKAGE $1: the resources are not beside the program"; }
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")

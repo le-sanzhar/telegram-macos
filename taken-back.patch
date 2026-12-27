@@ -1,0 +1,37 @@
+diff --git a/packages/FeatureScreensUI/Tests/NotificationsCoreTests/AppNotificationsTests.swift b/packages/FeatureScreensUI/Tests/NotificationsCoreTests/AppNotificationsTests.swift
+index 4dc78e1..6867eea 100644
+--- a/packages/FeatureScreensUI/Tests/NotificationsCoreTests/AppNotificationsTests.swift
++++ b/packages/FeatureScreensUI/Tests/NotificationsCoreTests/AppNotificationsTests.swift
+@@ -351,6 +351,12 @@ final class AppNotificationsTests: XCTestCase {
+         wait("removed") { center.removed == ["reaction"] }
+     }
+ 
++    func testAReactionThatIsTakenBackTakesItsNotificationAway() {
++        let message = react(to: 1, in: ann), notification = shown()[0].identifier
++        server.react(nil, to: message)
++        wait("removed") { center.removed == [notification] }
++    }
++
+     func testASeenReactionTakesOnlyItsNotificationAwayAndSoDoesTheNextOne() {
+         let messages = [ann, bob, guide].enumerated().map { react(to: Int32($0 + 1), in: $1, isUnseen: $1 !== guide) }
+         server.send("Hello", from: ann.id, id: 4)
+diff --git a/packages/FeatureScreensUI/Tests/NotificationsCoreTests/UpdatesServer.swift b/packages/FeatureScreensUI/Tests/NotificationsCoreTests/UpdatesServer.swift
+index b5c2b16..441d391 100644
+--- a/packages/FeatureScreensUI/Tests/NotificationsCoreTests/UpdatesServer.swift
++++ b/packages/FeatureScreensUI/Tests/NotificationsCoreTests/UpdatesServer.swift
+@@ -41,12 +41,12 @@ final class UpdatesServer: OfflineServer {
+ 
+     func readContents(_ ids: [Int32]) { update(Wire.updateReadMessagesContents + Wire.int(0), ids) }
+ 
+-    func react(_ emoji: String, to id: MessageId, isUnseen: Bool = true) {
+-        let one = Wire.vector + Wire.int(1), now = Wire.int(Int32(Date().timeIntervalSince1970)), reaction = Wire.reactionEmoji + Wire.string(emoji), user = Wire.peerUser + Wire.id(id.peerId)
++    func react(_ emoji: String?, to id: MessageId, isUnseen: Bool = true) {
++        let one = Wire.vector + Wire.int(1), now = Wire.int(Int32(Date().timeIntervalSince1970)), reaction = Wire.reactionEmoji + Wire.string(emoji ?? ""), user = Wire.peerUser + Wire.id(id.peerId)
+         let count = Wire.messageReactions + Wire.int(1 << 1) + one + Wire.reactionCount + Wire.int(0) + reaction + Wire.int(1)
+         let recent = one + Wire.messagePeerReaction + Wire.int(isUnseen ? 1 << 1 : 0) + user + now + reaction
+         let message = [1 << 1 | 1 << 20, 0, id.id].map(Wire.int).reduce(Wire.message, +) + user + now + Wire.string("Question")
+-        update(Wire.updateEditMessage + message + count + recent)
++        update(Wire.updateEditMessage + message + (emoji == nil ? Wire.messageReactions + Wire.int(0) + Wire.vector + Wire.int(0) : count + recent))
+     }
+ 
+     private func update(_ body: Data, _ ids: [Int32]? = nil) {

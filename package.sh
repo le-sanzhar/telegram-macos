@@ -33,13 +33,10 @@ if [ "$WORK" = broken ]; then
     if build $n; then run $n "$FILTER"; [ -s $L/$n.again ] || { say "$n: NO TEST FAILED"; kept=1; }; else say "$n: DID NOT BUILD"; kept=1; fi
     git -C $T apply -R "$one"; done; [ -z "$(git -C $T status --porcelain -- packages/$PACKAGE)" ]; exit $kept
 fi
-# works "pair" and "crash": the same few tests 3 or 10 times on each of the two commits
-if [ "$WORK" = pair ] || [ "$WORK" = crash ]; then
-  n=3; [ "$WORK" = pair ] || n=10
-  build after; for i in $(seq $n); do run after-$i "$FILTER"; done; older "the same names $n times on the commit before"; for i in $(seq $n); do run before-$i "$FILTER"; done
-  [ "$WORK" = crash ] || exit 0
-  # the commit before with a pause of 0.3 s in front of the write that the test has to wait for
-  f=$T/packages/$PACKAGE/Sources/AppRecovery/CrashReportStore.swift; $PY -B "$NCI/pause.py" "$f"; git -C $T diff --stat; build before-with-pause; run before-with-pause "$FILTER"; exit 0
+# work "back": the test of a reaction that is taken back, not a part of the change; it has to pass with the change and fail when new reactions are not followed
+if [ "$WORK" = back ]; then
+  name=testAReactionThatIsTakenBackTakesItsNotificationAway; git -C $T apply "$CI/taken-back.patch"; build back; run back "$FILTER"; [ -e $L/back.good ]; grep -q "$name' passed" $L/back-test.log
+  git -C $T apply "$CI/broken/5-new-reactions-not-followed.patch"; build back-not-followed; run back-not-followed "$FILTER"; grep -q "$name" $L/back-not-followed.again || { say "$name DID NOT FAIL"; exit 1; }; exit 0
 fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"

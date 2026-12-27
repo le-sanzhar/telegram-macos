@@ -1,8 +1,8 @@
 diff --git a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
-index 87d1e791b..76254aa94 100644
+index 4dda34045..a43750e18 100644
 --- a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
 +++ b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
-@@ -21,7 +21,7 @@ public enum NotificationSource {
+@@ -23,7 +23,7 @@ public enum NotificationSource {
      }
      public var isUnseenReaction: Bool {
          guard case let .reaction(message, _, _, _, _, _) = self else { return false }

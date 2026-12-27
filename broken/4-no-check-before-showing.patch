@@ -1,8 +1,8 @@
 diff --git a/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift b/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
-index 7327d8b6c..31fb8645b 100644
+index 0a7f78ac4..683e20bd6 100644
 --- a/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
 +++ b/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
-@@ -134,7 +134,7 @@ public final class NotificationListener {
+@@ -137,7 +137,7 @@ public final class NotificationListener {
                          }
                          return notificationResources(paths, lockedValue: [], initiallyLocked: screenIsLocked, screenLocked: screenLocked) |> mapToSignal { paths, locked in
                              combineLatest(settings, account.postbox.transaction { transaction in

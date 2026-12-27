@@ -37,6 +37,15 @@
    ]
   },
   {
+   "name": "crash",
+   "commit": "767874642c98dea8726a2208cb41b0dd3ed7e18f",
+   "before": "daade7f3ebeca4606c7c5f783f33e6407c5303fd",
+   "linux": [
+    "FeatureScreensUI:CrashReportStoreTests"
+   ],
+   "windows": []
+  },
+  {
    "name": "red",
    "commit": "6bea182c25f662d26dca57f1d42a929a67e5faf6",
    "before": "6bea182c25f662d26dca57f1d42a929a67e5faf6",

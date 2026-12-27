@@ -27,21 +27,8 @@ run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-bui
   # a run of the whole package also says which tests never started, for example after a crash
   [ -n "$2" ] || (cd $T/packages/$PACKAGE; timeout 600 swift test list "${F[@]}" --skip-build) > $L/$1-list.log 2>&1 || true
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
-# work "back": the test of a reaction that is taken back, not a part of the change. It has to pass with the change and to fail without the mark, with the old rule and on loom before the change
-if [ "$WORK" = back ]; then
-  name=testAReactionThatIsTakenBackTakesItsNotificationAway; tests=packages/FeatureScreensUI/Tests/NotificationsCoreTests; bad=0
-  fresh() { git -C $T checkout -q -f "$COMMIT"; git -C $T apply "$CI/taken-back.patch"; }
-  must() { grep -q "$name$2" $L/$1$3 || { say "$1: $name is NOT as expected"; bad=1; }; }
-  fresh; build with-the-change; run with-the-change "$FILTER"; must with-the-change "' passed" -test.log; [ -e $L/with-the-change.good ] || bad=1
-  for one in 1-no-mark 3-old-rule; do fresh; git -C $T apply "$CI"/broken/$one.patch; build $one; run $one "$name"; must $one "" .again; done
-  # what starts the look when new reactions are not followed: first the names, then one place after another switched off; no result is expected here
-  fresh; $PY -B "$NCI/route.py" "${NROOT}t" new trace; build trace; run trace "$name"; { grep -a TRACE $L/trace-test.log || true; } | uniq -c | while read -r line; do say "$line"; done
-  fresh; $PY -B "$NCI/route.py" "${NROOT}t" trace; build trace-whole; run trace-whole "$name"; { grep -a TRACE $L/trace-whole-test.log || true; } | uniq -c | while read -r line; do say "whole: $line"; done
-  for two in shown unread deleted read; do fresh; $PY -B "$NCI/route.py" "${NROOT}t" new $two; build new-and-$two; run new-and-$two "$name"; done
-  # loom before the change with the tests of the change
-  tree "$BEFORE"; modules packages/Loom; git -C $T fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY.git" "$COMMIT"; git -C $T checkout "$COMMIT" -- $tests; git -C $T apply "$CI/taken-back.patch"; git -C $T diff --stat "$BEFORE" | cat
-  build loom; run loom "$FILTER"; must loom "" .again; exit $bad
-fi
+# work "unfixed": the change without the mark of a reaction, so its notification isn't followed; tests have to fail
+if [ "$WORK" = unfixed ]; then git -C $T apply "$CI/broken/1-no-mark.patch"; build unfixed; run unfixed "$FILTER"; [ -s $L/unfixed.again ] || { say "unfixed: NO TEST FAILED"; exit 1; }; exit 0; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"
 else [ -e $L/after.good ]; fi

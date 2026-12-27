@@ -1,0 +1,192 @@
+name: check
+on: { push: { branches: ['checks/**'] } }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+env:
+  PYTHONUTF8: '1'
+  SWIFT_BACKTRACE: enable=no
+  CARGO_TERM_COLOR: never
+  GIT_CONFIG_COUNT: '4'
+  GIT_CONFIG_KEY_0: url.https://github.com/.insteadOf
+  GIT_CONFIG_VALUE_0: 'git@github.com:'
+  GIT_CONFIG_KEY_1: core.longpaths
+  GIT_CONFIG_VALUE_1: 'true'
+  GIT_CONFIG_KEY_2: core.autocrlf
+  GIT_CONFIG_VALUE_2: 'false'
+  GIT_CONFIG_KEY_3: core.symlinks
+  GIT_CONFIG_VALUE_3: 'true'
+
+# job.json names the commits and the packages. Every package has a job of its own; what fails is run again on the commit before.
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { engine: '${{ steps.read.outputs.engine }}', linux: '${{ steps.read.outputs.linux }}', linux_host: '${{ steps.read.outputs.linux_host }}', windows: '${{ steps.read.outputs.windows }}', windows_host: '${{ steps.read.outputs.windows_host }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - id: read
+        run: python3 -B plan.py
+
+  linux_engine:
+    needs: plan
+    if: needs.plan.outputs.linux != '[]' || needs.plan.outputs.linux_host != '[]'
+    runs-on: ubuntu-24.04
+    container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
+    timeout-minutes: 90
+    outputs: { key: '${{ steps.key.outputs.engine }}' }
+    env: { COMMIT: '${{ needs.plan.outputs.engine }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - run: bash ci/linux.sh rust
+      - id: key
+        run: bash ci/key.sh
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/e.tgz', key: '${{ steps.key.outputs.engine }}', lookup-only: true }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bash ci/engine.sh
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/e.tgz', key: '${{ steps.key.outputs.engine }}' }
+
+  linux_window:
+    needs: plan
+    if: needs.plan.outputs.linux_host != '[]'
+    runs-on: ubuntu-24.04
+    container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
+    timeout-minutes: 90
+    outputs: { key: '${{ steps.key.outputs.window }}' }
+    env: { COMMIT: '${{ needs.plan.outputs.engine }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - run: bash ci/linux.sh rust
+      - id: key
+        run: bash ci/key.sh
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/h.tgz', key: '${{ steps.key.outputs.window }}', lookup-only: true }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bash ci/window.sh
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/h.tgz', key: '${{ steps.key.outputs.window }}' }
+
+  linux:
+    needs: [plan, linux_engine]
+    if: needs.plan.outputs.linux != '[]'
+    name: linux ${{ matrix.one.work }} ${{ matrix.one.package }}
+    runs-on: ubuntu-24.04
+    container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.linux) }}' } }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - run: bash ci/linux.sh
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/e.tgz', key: '${{ needs.linux_engine.outputs.key }}', fail-on-cache-miss: true }
+      - run: bash ci/package.sh
+
+  linux_host:
+    needs: [plan, linux_engine, linux_window]
+    if: needs.plan.outputs.linux_host != '[]'
+    name: linux ${{ matrix.one.work }} ${{ matrix.one.package }}
+    runs-on: ubuntu-24.04
+    container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.linux_host) }}' } }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - run: bash ci/linux.sh
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/e.tgz', key: '${{ needs.linux_engine.outputs.key }}', fail-on-cache-miss: true }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: '/w/h.tgz', key: '${{ needs.linux_window.outputs.key }}', fail-on-cache-miss: true }
+      - run: bash ci/package.sh
+
+  windows_engine:
+    needs: plan
+    if: needs.plan.outputs.windows != '[]' || needs.plan.outputs.windows_host != '[]'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs: { key: '${{ steps.key.outputs.engine }}' }
+    env: { COMMIT: '${{ needs.plan.outputs.engine }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - id: key
+        run: bash ci/key.sh
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\e.tgz', key: '${{ steps.key.outputs.engine }}', lookup-only: true }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        with: { swift-version: swift-6.4.4-release, swift-build: 6.4.4-RELEASE, installer-args: 'OptionsInstallAssertsToolchain=0 OptionsInstallNoAssertsToolchain=1' }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bash ci/engine.sh
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\e.tgz', key: '${{ steps.key.outputs.engine }}' }
+
+  windows_window:
+    needs: plan
+    if: needs.plan.outputs.windows_host != '[]'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs: { key: '${{ steps.key.outputs.window }}' }
+    env: { COMMIT: '${{ needs.plan.outputs.engine }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - id: key
+        run: bash ci/key.sh
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\h.tgz', key: '${{ steps.key.outputs.window }}', lookup-only: true }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bash ci/window.sh
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\h.tgz', key: '${{ steps.key.outputs.window }}' }
+
+  windows:
+    needs: [plan, windows_engine]
+    if: needs.plan.outputs.windows != '[]'
+    name: windows ${{ matrix.one.work }} ${{ matrix.one.package }}
+    runs-on: windows-2025
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.windows) }}' } }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        with: { swift-version: swift-6.4.4-release, swift-build: 6.4.4-RELEASE, installer-args: 'OptionsInstallAssertsToolchain=0 OptionsInstallNoAssertsToolchain=1' }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\e.tgz', key: '${{ needs.windows_engine.outputs.key }}', fail-on-cache-miss: true }
+      - run: bash ci/package.sh
+
+  windows_host:
+    needs: [plan, windows_engine, windows_window]
+    if: needs.plan.outputs.windows_host != '[]'
+    name: windows ${{ matrix.one.work }} ${{ matrix.one.package }}
+    runs-on: windows-2025
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.windows_host) }}' } }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: ci }
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        with: { swift-version: swift-6.4.4-release, swift-build: 6.4.4-RELEASE, installer-args: 'OptionsInstallAssertsToolchain=0 OptionsInstallNoAssertsToolchain=1' }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\e.tgz', key: '${{ needs.windows_engine.outputs.key }}', fail-on-cache-miss: true }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with: { path: 'D:\h.tgz', key: '${{ needs.windows_window.outputs.key }}', fail-on-cache-miss: true }
+      - run: bash ci/package.sh

@@ -1,0 +1,27 @@
+{
+ "engine": "bd40b44415ffc3f2104dde03579ba1dd64674e6c",
+ "host": [
+  "TelegramHost",
+  "RichTextEditorViews"
+ ],
+ "works": [
+  {
+   "name": "viewer-save",
+   "commit": "bd40b44415ffc3f2104dde03579ba1dd64674e6c",
+   "before": "83dd0ecd6d4d21f105f88aa4f98d2d1c79ab909e",
+   "linux": [
+    "GalleryUI",
+    "TelegramMedia",
+    "TelegramMediaResources",
+    "ChatUI",
+    "FeatureNavigation",
+    "MediaPlayerCore",
+    "TelegramContext",
+    "ChatExportUI",
+    "AppWiring",
+    "PlatformServices"
+   ],
+   "windows": []
+  }
+ ]
+}

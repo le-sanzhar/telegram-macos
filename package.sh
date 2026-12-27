@@ -20,13 +20,14 @@ if [ -f $H/loom_gpui.lib ]; then F+=(-Xlinker $NH/loom_gpui.lib -Xlinker /STACK:
 elif [ "$RUNNER_OS" = Windows ]; then F+=(-Xlinker $NH/telegram_rust.dll.lib); else F+=(-Xlinker -lloom_bridge); fi
 if [ "$RUNNER_OS" = Linux ]; then echo $H > /etc/ld.so.conf.d/checks.conf; ldconfig; ldconfig -p | grep -E 'libloom_(bridge|gpui).so'; [ -n "$(ldconfig -p | grep libloom_bridge.so)" ] || { say "$PACKAGE: the loader doesn't see the Rust of the app"; exit 1; }; fi
 # the build tools run during the build, so on Windows the libraries also stand beside them
-if [ "$RUNNER_OS" = Windows ]; then { O=$(cygpath -u "$(cd $T/packages/$PACKAGE; swift build "${F[@]}" --show-bin-path)") && mkdir -p "$O" && cp $H/*.dll "$O"/; } || say "$PACKAGE: the libraries are only on PATH"; fi
+beside() { [ "$RUNNER_OS" = Windows ] || return 0; { O=$(cygpath -u "$(cd $T/packages/$PACKAGE; swift build "${F[@]}" --show-bin-path)") && mkdir -p "$O" && cp $H/*.dll "$O"/; } || say "$PACKAGE: the libraries are only on PATH"; }; beside
 # a build tool that Windows stops leaves no words in the log: the whole log, then every tool by hand with its exit code
 tools() { echo "::group::the whole build log, $1"; cut -c1-2000 $L/$1-build.log; echo '::endgroup::'; echo "::group::the same build, verbose"; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests -v) 2>&1 | cut -c1-3000 | tail -400; echo '::endgroup::'
   find /d/b -name '*-tool.exe' | while read -r one; do say "$PACKAGE $1: $(basename "$one") by hand ends with $(ends "$one" 'D:/tool-out')"; done; }
 rust() { git -C $T rev-parse HEAD:rust HEAD:packages/Loom; }; RUST=$(rust)
 # the commit before, with the same repair; its Rust has to be the same, because the library is built once
-older() { say "$1, ${BEFORE:0:9}"; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; build before; }
+# On Windows it is built in an empty folder: a file of the change that is gone now would stop it
+older() { [ "$COMMIT" != "$BEFORE" ] || { say "$PACKAGE: this is the commit before itself"; exit 1; }; say "$1, ${BEFORE:0:9}"; [ "$RUNNER_OS" != Windows ] || rm -rf /d/b; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; beside; build before; }
 build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests) > $L/$1-build.log 2>&1 || c=$?; say "$WORK $PACKAGE $RUNNER_OS $1: build $([ $c = 0 ] && echo passed || echo "FAILED ($c)") in $((SECONDS - s)) s"
   [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; [ "$RUNNER_OS" != Windows ] || tools $1; return 1; }
   [ "$RUNNER_OS" = Windows ] || find $ROOT/b/ -type f \( -name '*.xctest' -o -name '*-test-runner' \) -perm -u+x | while read -r one; do echo "$(basename "$one"): $(readelf -d "$one" 2> /dev/null | grep -oE 'libloom_(bridge|gpui)[.]so' | sort -u | tr '\n' ' ')"; done
@@ -34,8 +35,10 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
-# SERIES: every name twice in a row on each side, then the names of ALONE by themselves, always from an empty home and an empty /tmp; both sides also say when the plugins of an account are read and why not
-if [ -n "$SERIES" ]; then . "$CI/series.sh"; exit; fi
+# PART: one part of the long series in series.sh, with its own job
+if [ -n "$PART" ]; then . "$CI/series.sh"; exit; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
+# a test without an end may be a log torn by another output: the same name three times by itself, after the change
+[ ! -s $L/after.stopped ] || for i in 1 2 3; do run after-by-itself-$i "$(cat $L/after.stopped)"; done
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"
 else [ -e $L/after.good ]; fi

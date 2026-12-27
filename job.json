@@ -6,46 +6,13 @@
  ],
  "works": [
   {
-   "name": "after",
-   "commit": "be479f40921e7b7486b3cca0996fe0f334aacb80",
-   "before": "0f1377f0e10b75ad29cdef2f785ea1835912d873",
-   "linux": [
-    "FeatureScreensUI"
-   ],
-   "windows": [
-    "FeatureScreensUI"
-   ]
-  },
-  {
-   "name": "loom",
-   "commit": "0f1377f0e10b75ad29cdef2f785ea1835912d873",
-   "before": "0f1377f0e10b75ad29cdef2f785ea1835912d873",
-   "linux": [
-    "FeatureScreensUI"
-   ],
-   "windows": [
-    "FeatureScreensUI"
-   ]
-  },
-  {
-   "name": "broken",
-   "commit": "be479f40921e7b7486b3cca0996fe0f334aacb80",
-   "before": "0f1377f0e10b75ad29cdef2f785ea1835912d873",
-   "linux": [
-    "FeatureScreensUI:(NotificationRulesTests|NotificationsCoreTests)"
-   ],
-   "windows": []
-  },
-  {
    "name": "back",
    "commit": "be479f40921e7b7486b3cca0996fe0f334aacb80",
    "before": "0f1377f0e10b75ad29cdef2f785ea1835912d873",
    "linux": [
     "FeatureScreensUI:AppNotificationsTests"
    ],
-   "windows": [
-    "FeatureScreensUI:AppNotificationsTests"
-   ]
+   "windows": []
   }
  ]
 }

@@ -1,56 +1,19 @@
 {
  "engine": "b687335ec8651be784601f1bd307487e083799af",
- "host": [
-  "TelegramHost",
-  "RichTextEditorViews"
- ],
+ "host": [],
  "works": [
   {
    "name": "film-window",
    "commit": "b687335ec8651be784601f1bd307487e083799af",
    "before": "54b0f67a77992def578c4a4d1803e66966b81200",
    "linux": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
+    "GalleryUI"
    ],
    "windows": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
+    "GalleryUI"
    ],
-   "parts": {
-    "TelegramHost": [
-     "whole"
-    ]
-   }
+   "parts": {}
   }
  ],
- "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale|testAnInstalledPluginReadsAChatAndNothingOfItWhenItIsHidden|testClosingTheFullScreenWindowOfAVideoGivesTheVideoBackToTheViewer)"
+ "alone": ""
 }

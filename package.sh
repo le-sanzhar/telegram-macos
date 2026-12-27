@@ -38,6 +38,7 @@ run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-bui
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
 if [ "$PACKAGE" = InputTextView ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/field.sh"; exit; fi
+if [ "$PACKAGE" = GalleryUI ]; then . "$CI/saving.sh"; exit; fi
 # PART: one part of the long series in series.sh, with its own job
 if [ -n "$PART" ]; then . "$CI/series.sh"; exit; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"

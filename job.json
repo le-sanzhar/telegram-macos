@@ -9,10 +9,13 @@
    "name": "film-window",
    "commit": "d78b5c6a2be5ba0e933795a7fcde7996df7cda97",
    "before": "7912f70806962dbbbc7ba1d73883192d60817ac9",
-   "linux": [],
+   "linux": [
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
+   ],
    "windows": [
     "RichTextEditorViews"
    ]
   }
- ]
+ ],
+ "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale)"
 }

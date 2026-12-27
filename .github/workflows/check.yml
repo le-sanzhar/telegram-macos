@@ -99,7 +99,7 @@ jobs:
     container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
     timeout-minutes: 180
     strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.linux_host) }}' } }
-    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}', ALONE: '${{ matrix.one.alone }}', SERIES: '${{ matrix.one.alone }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false, path: ci }

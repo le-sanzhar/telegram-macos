@@ -34,6 +34,8 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
+# SERIES: every name twice in a row on each side, then the names of ALONE by themselves, always from an empty home and an empty /tmp; both sides also say when the plugins of an account are read and why not
+if [ -n "$SERIES" ]; then . "$CI/series.sh"; exit; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"
 else [ -e $L/after.good ]; fi

@@ -1,0 +1,46 @@
+{
+ "engine": "57cb4750c675874293fe3e17ef23166df7dc45d0",
+ "host": [
+  "TelegramHost",
+  "RichTextEditorViews"
+ ],
+ "works": [
+  {
+   "name": "film-window",
+   "commit": "57cb4750c675874293fe3e17ef23166df7dc45d0",
+   "before": "7e474130c696ff8247085b39f8c292795be97bf9",
+   "linux": [
+    "GalleryUI",
+    "RichTextEditorViews",
+    "TelegramTheme",
+    "WidgetRenderXPC",
+    "ChatExportUI",
+    "PlatformServices",
+    "SharedCore",
+    "LoomPlugins",
+    "MediaPlayerCore",
+    "TelegramMedia",
+    "StarsUI",
+    "FoundationUtils",
+    "CallVideoLayer",
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
+   ],
+   "windows": [
+    "GalleryUI",
+    "RichTextEditorViews",
+    "TelegramTheme",
+    "WidgetRenderXPC",
+    "ChatExportUI",
+    "PlatformServices",
+    "SharedCore",
+    "LoomPlugins",
+    "MediaPlayerCore",
+    "TelegramMedia",
+    "StarsUI",
+    "FoundationUtils",
+    "CallVideoLayer",
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
+   ]
+  }
+ ]
+}

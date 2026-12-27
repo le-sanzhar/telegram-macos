@@ -1,20 +1,24 @@
 {
  "engine": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
- "host": ["TelegramHost"],
+ "host": [],
  "works": [
   {
-   "name": "film-window",
+   "name": "gallery-film",
    "commit": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
    "before": "0c817877d25a37caad83109c1f474d457ff967aa",
-   "linux": [],
-   "windows": ["TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"]
+   "linux": [
+    "GalleryUI"
+   ],
+   "windows": []
   },
   {
-   "name": "film-base",
+   "name": "gallery-base",
    "commit": "0c817877d25a37caad83109c1f474d457ff967aa",
    "before": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
-   "linux": [],
-   "windows": ["TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"]
+   "linux": [
+    "GalleryUI"
+   ],
+   "windows": []
   }
  ]
 }

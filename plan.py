@@ -13,7 +13,7 @@ for system in ("linux", "windows"):
         for text in work[system]:
             package, _, only = text.partition(":")
             if not re.fullmatch(r"[A-Za-z0-9]+", package) or not re.fullmatch(r"[A-Za-z0-9_|()./]*", only): raise SystemExit("a wrong package")
-            rows[system + ("_host" if package in job["host"] else "")].append({"work": work["name"], "commit": full(work["commit"]), "before": full(work["before"]), "package": package, "filter": only, "alone": alone if system == "linux" else ""})
+            rows[system + ("_host" if package in job["host"] else "")].append({"work": work["name"], "commit": full(work["commit"]), "before": full(work["before"]), "package": package, "filter": only, "alone": alone if system == "linux" and package == "TelegramHost" else ""})
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     print(f"engine={full(job['engine'])}", file=out)
     for key, value in rows.items(): print(f"{key}={json.dumps(value)}", file=out); print(key, len(value))

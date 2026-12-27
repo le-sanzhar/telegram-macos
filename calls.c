@@ -65,4 +65,5 @@ Nothing call_engine_video(void) { fprintf(stderr, "call_engine stub: %s\n", __fu
 Nothing call_engine_next_decoder_message(void) { fprintf(stderr, "call_engine stub: %s\n", __func__); return (Nothing){0, 0}; }
 Nothing call_engine_decoder_message_bytes(void) { fprintf(stderr, "call_engine stub: %s\n", __func__); return (Nothing){0, 0}; }
 Nothing call_engine_decoder_answer(void) { fprintf(stderr, "call_engine stub: %s\n", __func__); return (Nothing){0, 0}; }
+Nothing call_engine_decode_here(void) { return (Nothing){0, 0}; }
 Nothing call_engine_decoder_ended(void) { fprintf(stderr, "call_engine stub: %s\n", __func__); return (Nothing){0, 0}; }

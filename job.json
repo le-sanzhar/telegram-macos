@@ -1,5 +1,5 @@
 {
- "engine": "e19e005e2625f0b97f470a6c03b1ce0134a18d82",
+ "engine": "438a331dfee866ca988520b4f3c3cd67b099cdbe",
  "host": [
   "TelegramHost",
   "RichTextEditorViews"
@@ -7,45 +7,33 @@
  "works": [
   {
    "name": "film-window",
-   "commit": "e19e005e2625f0b97f470a6c03b1ce0134a18d82",
+   "commit": "438a331dfee866ca988520b4f3c3cd67b099cdbe",
    "before": "adffc93f4d13e9fa9cd0cb963fbf77257a12116e",
    "linux": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
     "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
    ],
    "windows": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
     "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
+    "InputTextView",
+    "PlatformServices"
+   ],
+   "parts": {
+    "TelegramHost": [
+     "whole",
+     "plugins",
+     "calls"
+    ]
+   }
+  },
+  {
+   "name": "film-base",
+   "commit": "adffc93f4d13e9fa9cd0cb963fbf77257a12116e",
+   "before": "adffc93f4d13e9fa9cd0cb963fbf77257a12116e",
+   "linux": [],
+   "windows": [
     "TelegramHost"
    ]
   }
  ],
- "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale)"
+ "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale|testAnInstalledPluginReadsAChatAndNothingOfItWhenItIsHidden)"
 }

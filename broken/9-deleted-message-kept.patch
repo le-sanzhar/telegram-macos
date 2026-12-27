@@ -1,0 +1,13 @@
+diff --git a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationPayload.swift b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationPayload.swift
+index f1b8c5505..2b44ae5cf 100644
+--- a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationPayload.swift
++++ b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationPayload.swift
+@@ -63,7 +63,7 @@ public func readNotifications(_ notifications: [PlatformDeliveredNotification],
+ }
+ 
+ public func isReadOrDeleted(_ id: MessageId, isUnseenReaction: Bool, transaction: Transaction) -> Bool {
+-    guard let message = transaction.getMessage(id) else { return true }
++    guard let message = transaction.getMessage(id) else { return false }
+     if isUnseenReaction { return message.reactionsAttribute?.hasUnseen != true }
+     guard message.flags.contains(.Incoming) else { return false }
+     if let threadId = message.threadId, let thread = transaction.getMessageHistoryThreadInfo(peerId: id.peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {

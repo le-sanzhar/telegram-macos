@@ -1,0 +1,13 @@
+diff --git a/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift b/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
+index dfa2ec8a0..312d3174d 100644
+--- a/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
++++ b/packages/FeatureScreensUI/Sources/NotificationsCore/NotificationListener.swift
+@@ -121,7 +121,7 @@ public final class NotificationListener {
+                         }
+                         return notificationResources(paths, lockedValue: [], initiallyLocked: screenIsLocked, screenLocked: screenLocked) |> mapToSignal { paths, locked in
+                             combineLatest(settings, account.postbox.transaction { transaction in
+-                                Set(sources.flatMap { source in source.messages.filter { !isReadOrDeleted($0.id, isUnseenReaction: source.isUnseenReaction, transaction: transaction) }.map(source.key) })
++                                Set(sources.flatMap { source in source.messages.filter { !isReadOrDeleted($0.id, isUnseenReaction: false, transaction: transaction) }.map(source.key) })
+                             }) |> map { settings, unread in ((sources, images, settings, accountPeer, presentations.filter { unread.contains($0.key) }, paths), locked) }
+                         }
+                     }

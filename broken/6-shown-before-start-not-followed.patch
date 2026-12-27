@@ -1,0 +1,13 @@
+diff --git a/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift b/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
+index 6c69d373e..39abbd06b 100644
+--- a/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
++++ b/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
+@@ -77,7 +77,7 @@ public enum DeliveredNotifications {
+         subscriptions.add(account.stateManager.reactionNotifications.start(next: { $0.map(\.message.id).forEach(follow) }))
+         queue.async { Platform.current.notifications.delivered { shown in
+             let marked = shown.map(\.userInfo).filter { $0["accountId"] as? Int64 == id.int64 && $0["reaction"] != nil }
+-            marked.compactMap { getNotificationMessageId(userInfo: $0, for: "reply") }.forEach(follow)
++            marked.compactMap { getNotificationMessageId(userInfo: $0, for: "reply") }.prefix(0).forEach(follow)
+         } }
+         return subscriptions
+     }

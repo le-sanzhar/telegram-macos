@@ -1,9 +1,6 @@
 # package.sh: builds and tests one package; if a test fails, the same names run on the commit before
 . "$(dirname "$0")/lib.sh"; ulimit -c 0 || true
-# loom 83dd0ecd6 compares two classes in a way that only the Mac accepts, so WebAppUI and what needs it don't build on Linux; both commits get the same repair, only here
-repair() { local f=$T/packages/WebAppUI/Sources/MiniAppSecurity/MiniAppBridgeRules.swift; [ "$RUNNER_OS" = Linux ] && grep -qs 'miniAppBoolClass !== miniAppNumClass' $f || return 0
-  sed -i 's/miniAppBoolClass !== miniAppNumClass/ObjectIdentifier(miniAppBoolClass) != ObjectIdentifier(miniAppNumClass)/; s/type(of: n) === miniAppBoolClass/ObjectIdentifier(type(of: n)) == ObjectIdentifier(miniAppBoolClass)/' $f; say "$PACKAGE: MiniAppBridgeRules.swift of loom repaired for Linux"; }
-tree "$COMMIT"; repair; modules packages/Loom third-party/widget-sandbox submodules/tlottie submodules/libprisma
+tree "$COMMIT"; modules packages/Loom third-party/widget-sandbox submodules/tlottie submodules/libprisma
 cd $ROOT; tar -xzf e.tgz; rm e.tgz; rm -rf $T/submodules/telegram-ios; mv ios $T/submodules/telegram-ios; mkdir -p h logs; [ ! -f h.tgz ] || { tar -xzf h.tgz; rm h.tgz; }
 if [ "$RUNNER_OS" = Windows ]; then
   { echo EXPORTS; sed -nE 's/^(Nothing|size_t|const char) \*?(call_engine_[a-z_]+)\(.*/\2/p' $CI/calls.c; } > h/calls.def; (cd h; clang -shared "$NCI/calls.c" -o call_engine.dll -Wl,-def:calls.def -Wl,-implib:call_engine.lib)
@@ -19,8 +16,8 @@ if [ "$RUNNER_OS" = Linux ]; then echo $H > /etc/ld.so.conf.d/checks.conf; ldcon
 # the build tools run during the build, so on Windows the libraries also stand beside them
 if [ "$RUNNER_OS" = Windows ]; then { O=$(cygpath -u "$(cd $T/packages/$PACKAGE; swift build "${F[@]}" --show-bin-path)") && mkdir -p "$O" && cp $H/*.dll "$O"/; } || say "$PACKAGE: the libraries are only on PATH"; fi
 rust() { git -C $T rev-parse HEAD:rust HEAD:packages/Loom; }; RUST=$(rust)
-# the commit before, with the same repair; its Rust has to be the same, because the library is built once
-older() { say "$1, ${BEFORE:0:9}"; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; build before; }
+# the commit before, its Rust has to be the same, because the library is built once
+older() { say "$1, ${BEFORE:0:9}"; tree "$BEFORE"; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; build before; }
 build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests) > $L/$1-build.log 2>&1 || c=$?; say "$WORK $PACKAGE $RUNNER_OS $1: build $([ $c = 0 ] && echo passed || echo "FAILED ($c)") in $((SECONDS - s)) s"
   [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; return 1; }
   [ "$RUNNER_OS" = Windows ] || find $ROOT/b/ -type f \( -name '*.xctest' -o -name '*-test-runner' \) -perm -u+x | while read -r one; do echo "$(basename "$one"): $(readelf -d "$one" 2> /dev/null | grep -oE 'libloom_(bridge|gpui)[.]so' | sort -u | tr '\n' ' ')"; done
@@ -28,6 +25,12 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
+# work "broken": every patch of the folder on its own; each has to make a test fail
+if [ "$WORK" = broken ]; then
+  kept=0; for one in "$CI"/broken/*.patch; do n=$(basename "$one" .patch); git -C $T apply "$one"
+    if build $n; then run $n "$FILTER"; [ -s $L/$n.again ] || { say "$n: NO TEST FAILED"; kept=1; }; else say "$n: DID NOT BUILD"; kept=1; fi
+    git -C $T apply -R "$one"; done; [ -z "$(git -C $T status --porcelain -- packages/$PACKAGE)" ]; exit $kept
+fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"
 else [ -e $L/after.good ]; fi

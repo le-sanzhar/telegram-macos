@@ -1,0 +1,13 @@
+diff --git a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
+index 4315a4a27..e225614d4 100644
+--- a/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
++++ b/packages/FeatureScreensUI/Sources/NotificationRules/NotificationSource.swift
+@@ -21,7 +21,7 @@ public enum NotificationSource {
+     }
+     public var isUnseenReaction: Bool {
+         guard case let .reaction(message, _, _, _, _, _) = self else { return false }
+-        return message.reactionsAttribute?.hasUnseen == true
++        return message.id.id != 0
+     }
+     func shouldNotify(_ message: Message, accountPeerId: PeerId) -> Bool {
+         return sender(of: message)?.id != accountPeerId || isScheduledDelivery(message)

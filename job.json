@@ -9,17 +9,19 @@
    "name": "film-window",
    "commit": "b602b76b9e72dc1fad7d17c836edd653e2f09538",
    "before": "adffc93f4d13e9fa9cd0cb963fbf77257a12116e",
-   "linux": [
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
-   ],
-   "windows": [],
-   "parts": {
-    "TelegramHost": [
-     "plugins",
-     "whole"
-    ]
-   }
+   "linux": [],
+   "windows": [
+    "InputTextView"
+   ]
+  },
+  {
+   "name": "film-base",
+   "commit": "adffc93f4d13e9fa9cd0cb963fbf77257a12116e",
+   "before": "b602b76b9e72dc1fad7d17c836edd653e2f09538",
+   "linux": [],
+   "windows": [
+    "InputTextView"
+   ]
   }
- ],
- "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale|testAnInstalledPluginReadsAChatAndNothingOfItWhenItIsHidden)"
+ ]
 }

@@ -27,7 +27,7 @@ tools() { echo "::group::the whole build log, $1"; cut -c1-2000 $L/$1-build.log;
 rust() { git -C $T rev-parse HEAD:rust HEAD:packages/Loom; }; RUST=$(rust)
 # the commit before, with the same repair; its Rust has to be the same, because the library is built once
 # On Windows it is built in an empty folder: a file of the change that is gone now would stop it
-older() { [ "$COMMIT" != "$BEFORE" ] || { say "$PACKAGE: this is the commit before itself"; exit 1; }; say "$1, ${BEFORE:0:9}"; [ "$RUNNER_OS" != Windows ] || rm -rf /d/b; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; beside; build before; }
+older() { [ "$COMMIT" != "$BEFORE" ] || { say "$PACKAGE: this is the commit before itself"; exit 1; }; say "$1, ${BEFORE:0:9}"; [ "$RUNNER_OS" != Windows ] || rm -rf /d/b; tree "$BEFORE"; repair; modules packages/Loom; [ "$(rust)" = "$RUST" ] || { say "$PACKAGE: the Rust of the two commits differs, the commit before is not checked"; exit 1; }; beside; build ${SECOND:-before}; }
 build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests) > $L/$1-build.log 2>&1 || c=$?; say "$WORK $PACKAGE $RUNNER_OS $1: build $([ $c = 0 ] && echo passed || echo "FAILED ($c)") in $((SECONDS - s)) s"
   [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; [ "$RUNNER_OS" != Windows ] || tools $1; return 1; }
   [ "$RUNNER_OS" = Windows ] || find $ROOT/b/ -type f \( -name '*.xctest' -o -name '*-test-runner' \) -perm -u+x | while read -r one; do echo "$(basename "$one"): $(readelf -d "$one" 2> /dev/null | grep -oE 'libloom_(bridge|gpui)[.]so' | sort -u | tr '\n' ' ')"; done
@@ -35,6 +35,7 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
+if [ "$PACKAGE" = InputTextView ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/field.sh"; exit; fi
 # PART: one part of the long series in series.sh, with its own job
 if [ -n "$PART" ]; then . "$CI/series.sh"; exit; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"

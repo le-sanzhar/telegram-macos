@@ -1,10 +1,11 @@
 # names.py <side> <exit> <seconds> <folder>: counts the tests of a log and keeps the names. "compare" says which failures are only there after the change.
 import os, re, sys
 from pathlib import Path
+from lines import whole_lines
 side, code, seconds, folder = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
 who = f"{os.environ['WORK']} {os.environ['PACKAGE']} {os.environ['RUNNER_OS']}"
 def names(one):
-    text = (folder / f"{one}-test.log").read_text(encoding="utf-8", errors="replace"); found = {}
+    text = whole_lines((folder / f"{one}-test.log").read_text(encoding="utf-8", errors="replace")); found = {}
     for kind in ("started", "passed", "failed", "skipped"): found[kind] = set(re.findall(rf"{'^' if kind == 'started' else ''}Test Case '([^']*)' {kind}", text, re.M))
     found["stopped"] = found["started"] - found["passed"] - found["failed"] - found["skipped"]
     # another output can tear the line of an end, on Windows most of all. XCTest counts the tests itself: when it executed every test that started and none failed, those without a line passed too

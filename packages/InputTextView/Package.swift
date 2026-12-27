@@ -91,7 +91,7 @@ package = Package(
             ] + (portableOnly ? [
                 .product(name: "LoomNavigation", package: "Loom"), .product(name: "LoomSpelling", package: "Loom"),
                 .product(name: "InputDataUI", package: "InputDataUI"), .product(name: "LoomSignalBridge", package: "SharedCore"), .product(name: "PlatformServices", package: "PlatformServices"), .product(name: "PlatformTestSupport", package: "PlatformServices"), .product(name: "UITestSupport", package: "TelegramUtils"),
-            ] : []), exclude: portableOnly ? [] : ["MessageFieldTests.swift"]),
+            ] : []), exclude: []),
         .testTarget(
             name: "InputTextViewTests",
             dependencies: [
@@ -105,7 +105,8 @@ package = Package(
             ] + (portableOnly ? [
                 .product(name: "LoomNavigation", package: "Loom"),
                 .product(name: "LoomSignalBridge", package: "SharedCore"), .product(name: "PlatformServices", package: "PlatformServices"),
-            ] : [.product(name: "LoomAppKit", package: "LoomAppKit")]), exclude: portableOnly ? macEditorTests : []),
+                .product(name: "LoomSpelling", package: "Loom"), .product(name: "InputDataUI", package: "InputDataUI"), .product(name: "InlineStickerLayer", package: "InlineStickerLayer"), .product(name: "PlatformTestSupport", package: "PlatformServices"),
+            ] : [.product(name: "LoomAppKit", package: "LoomAppKit")]), exclude: portableOnly ? macEditorTests : ["MessageFieldTests.swift"]),
     ]
 )
 } else {

@@ -10,9 +10,9 @@ if [ "$RUNNER_OS" = Windows ]; then
   export PATH="$H:$PATH" CLIENT_NATIVE_LIBRARY=$NE/native/target/release; F=(--scratch-path 'D:\b' --build-system native -Xcxx -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH -debug-info-format none --no-color-diagnostics)
 else clang -shared -fPIC $CI/calls.c -o h/libcall_engine.so -Wl,-soname,libcall_engine.so; export LIBRARY_PATH=$H LD_LIBRARY_PATH=$H; F=(--scratch-path $ROOT/b -debug-info-format none -Xswiftc -gnone -Xlinker -L$H -Xlinker -lfreetype -Xlinker -lfontconfig --no-color-diagnostics); fi
 export TELEGRAM_ENGINE=$NE LOOM_HOST_LIBRARY=$NH CLIENT_CALLS_LIBRARY=$NH; L=$ROOT/logs
-# The build tools of Loom name loom_bridge themselves, so the crates of the app are there for every package, on Windows in the folder where Loom looks for them.
+# The build tools of Loom name loom_bridge themselves, so the crates of the app are there for every package, on Windows in the folder where Loom looks for them. The folder is also named: the check of that library in Loom doesn't find rust/app on Windows and stops the build.
 # A program has only one library in Rust: the tests take the window library where the package has it, else the crates of the app.
-cp $ROOT/r/* $H/; [ "$RUNNER_OS" = Linux ] || { mkdir -p $T/rust/app/build; cp $ROOT/r/telegram_rust.dll.lib $T/rust/app/build/loom_bridge.lib; }
+cp $ROOT/r/* $H/; [ "$RUNNER_OS" = Linux ] || { mkdir -p $T/rust/app/build; cp $ROOT/r/telegram_rust.dll.lib $T/rust/app/build/loom_bridge.lib; export LOOM_RUST_LIBRARY=${NROOT}t/rust/app/build; }
 if [ -f $H/loom_gpui.lib ]; then F+=(-Xlinker $NH/loom_gpui.lib); elif [ -f $H/libloom_gpui.so ]; then F+=(-Xlinker -lloom_gpui)
 elif [ "$RUNNER_OS" = Windows ]; then F+=(-Xlinker $NH/telegram_rust.dll.lib); else F+=(-Xlinker -lloom_bridge); fi
 if [ "$RUNNER_OS" = Linux ]; then echo $H > /etc/ld.so.conf.d/checks.conf; ldconfig; ldconfig -p | grep -E 'libloom_(bridge|gpui).so'; [ -n "$(ldconfig -p | grep libloom_bridge.so)" ] || { say "$PACKAGE: the loader doesn't see the Rust of the app"; exit 1; }; fi

@@ -1,0 +1,18 @@
+{
+ "engine": "b98e357ae0e89b47d3d4c9c63504770d4e7ae24e",
+ "host": [
+  "TelegramHost",
+  "RichTextEditorViews"
+ ],
+ "works": [
+  {
+   "name": "reaction-seen",
+   "commit": "b98e357ae0e89b47d3d4c9c63504770d4e7ae24e",
+   "before": "b98e357ae0e89b47d3d4c9c63504770d4e7ae24e",
+   "linux": [
+    "FeatureScreensUI:(NotificationRulesTests|NotificationsCoreTests)"
+   ],
+   "windows": []
+  }
+ ]
+}

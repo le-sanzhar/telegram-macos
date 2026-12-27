@@ -1,24 +1,19 @@
 {
- "engine": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
- "host": [],
+ "engine": "0c817877d25a37caad83109c1f474d457ff967aa",
+ "host": [
+  "TelegramHost"
+ ],
  "works": [
   {
-   "name": "gallery-film",
-   "commit": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
-   "before": "0c817877d25a37caad83109c1f474d457ff967aa",
-   "linux": [
-    "GalleryUI"
-   ],
-   "windows": []
-  },
-  {
-   "name": "gallery-base",
+   "name": "secret-chat",
    "commit": "0c817877d25a37caad83109c1f474d457ff967aa",
    "before": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
    "linux": [
-    "GalleryUI"
+    "TelegramHost"
    ],
-   "windows": []
+   "windows": [
+    "TelegramHost"
+   ]
   }
  ]
 }

@@ -12,10 +12,8 @@
    "linux": [
     "GalleryUI",
     "TelegramMedia",
-    "TelegramMediaResources",
     "StoriesUI",
     "AppWiring",
-    "PlatformServices",
     "ChatUI",
     "FeatureNavigation",
     "MediaPlayerCore",

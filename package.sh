@@ -12,7 +12,7 @@ else clang -shared -fPIC $CI/calls.c -o h/libcall_engine.so -Wl,-soname,libcall_
 export TELEGRAM_ENGINE=$NE LOOM_HOST_LIBRARY=$NH CLIENT_CALLS_LIBRARY=$NH; L=$ROOT/logs
 # since 83dd0ecd6 the packages call the Rust of the app and leave it to the window library; one shared library of the same crates stands in for it, as on the Mac
 crates() { [ "$RUNNER_OS" = Linux ] && [ -f $T/rust/app/Cargo.toml ] || return 0; local s=$SECONDS; (cd $T/rust; again rustc --version; cargo rustc -q --manifest-path app/Cargo.toml --package telegram-rust --lib --crate-type cdylib --release --locked --offline -- -C link-arg=-Wl,-soname,libloom_bridge.so)
-  cp $T/rust/target/release/libtelegram_rust.so $H/libloom_bridge.so; say "$PACKAGE: Rust of the app in $((SECONDS - s)) s, $(nm -D --defined-only $H/libloom_bridge.so | grep -cE ' T (telegram|loom)_') functions"; }
+  cp $T/rust/target/release/libtelegram_rust.so $H/libloom_bridge.so; echo $H > /etc/ld.so.conf.d/checks.conf; ldconfig; ldconfig -p | grep -q libloom_bridge.so || { say "$PACKAGE: the loader doesn't see the Rust of the app"; return 1; }; say "$PACKAGE: Rust of the app in $((SECONDS - s)) s, $(nm -D --defined-only $H/libloom_bridge.so | grep -cE ' T (telegram|loom)_') functions"; }
 build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" --build-tests) > $L/$1-build.log 2>&1 || c=$?; say "$WORK $PACKAGE $RUNNER_OS $1: build $([ $c = 0 ] && echo passed || echo "FAILED ($c)") in $((SECONDS - s)) s"
   [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; return 1; }; }
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")

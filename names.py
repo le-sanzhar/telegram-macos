@@ -19,6 +19,12 @@ if side == "compare":
 found, text = names(side); bad = sorted(found["failed"] | found["stopped"])
 say(f"{who} {side}: exit {code} in {seconds} s, " + ", ".join(f"{kind} {len(found[kind])}" for kind in ("started", "passed", "failed", "skipped", "stopped")))
 for name in bad: say(f"  {'failed' if name in found['failed'] else 'did not finish'}: {name}")
+listed = folder / f"{side}-list.log"
+if listed.exists():
+    known = {f"{one}.{test}" for one, test in re.findall(r"^\w+\.(\w+)/(\w+)", listed.read_text(encoding="utf-8", errors="replace"), re.M)}
+    missing = sorted(known - found["started"])
+    say(f"{who} {side}: the package has {len(known)} tests, not started: {len(missing)}" if known else f"{who} {side}: the list of tests is empty, so the tests that didn't start are not known")
+    for name in missing: say(f"  not started: {name}")
 for line in sorted(set(re.findall(r"^.*(?:error: |Fatal error|Program crashed).*$", text, re.M)))[:40]: print(line[:400])
 for line in re.findall(r"^.*Test run with \d+ tests?.*$", text, re.M): say(f"{who} {side}, Swift Testing: {line.strip()[:200]}")
 (folder / f"{side}.again").write_text("(" + "|".join(sorted({re.split(r"[./]", name)[-1] for name in bad})) + ")" if bad else "")

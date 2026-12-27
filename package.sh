@@ -24,6 +24,8 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
   [ $PACKAGE != TelegramHost ] || (cd $T/packages/$PACKAGE; $PY -B "$NCI/beside.py" "${NROOT}t" "$(swift build "${F[@]}" --show-bin-path)") || say "$PACKAGE $1: the resources are not beside the program"; }
 run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
+  # a run of the whole package also says which tests never started, for example after a crash
+  [ -n "$2" ] || (cd $T/packages/$PACKAGE; timeout 600 swift test list "${F[@]}" --skip-build) > $L/$1-list.log 2>&1 || true
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
 # work "broken": every patch of the folder on its own; each has to make a test fail
 if [ "$WORK" = broken ]; then
@@ -31,9 +33,9 @@ if [ "$WORK" = broken ]; then
     if build $n; then run $n "$FILTER"; [ -s $L/$n.again ] || { say "$n: NO TEST FAILED"; kept=1; }; else say "$n: DID NOT BUILD"; kept=1; fi
     git -C $T apply -R "$one"; done; [ -z "$(git -C $T status --porcelain -- packages/$PACKAGE)" ]; exit $kept
 fi
-# work "pair": the same few tests five times on each of the two commits
+# work "pair": the same few tests three times on each of the two commits
 if [ "$WORK" = pair ]; then
-  build after; for i in 1 2 3 4 5; do run after-$i "$FILTER"; done; older "the same names five times on the commit before"; for i in 1 2 3 4 5; do run before-$i "$FILTER"; done; exit 0
+  build after; for i in 1 2 3; do run after-$i "$FILTER"; done; older "the same names three times on the commit before"; for i in 1 2 3; do run before-$i "$FILTER"; done; exit 0
 fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"

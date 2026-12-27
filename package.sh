@@ -31,6 +31,10 @@ if [ "$WORK" = broken ]; then
     if build $n; then run $n "$FILTER"; [ -s $L/$n.again ] || { say "$n: NO TEST FAILED"; kept=1; }; else say "$n: DID NOT BUILD"; kept=1; fi
     git -C $T apply -R "$one"; done; [ -z "$(git -C $T status --porcelain -- packages/$PACKAGE)" ]; exit $kept
 fi
+# work "pair": the same few tests five times on each of the two commits
+if [ "$WORK" = pair ]; then
+  build after; for i in 1 2 3 4 5; do run after-$i "$FILTER"; done; older "the same names five times on the commit before"; for i in 1 2 3 4 5; do run before-$i "$FILTER"; done; exit 0
+fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"
 if [ -s $L/after.again ]; then older "the same names on the commit before"; run before "$(cat $L/after.again)"; $PY -B "$NCI/names.py" compare 0 0 "${NROOT}logs"
 else [ -e $L/after.good ]; fi

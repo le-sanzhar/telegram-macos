@@ -1,5 +1,5 @@
 {
- "engine": "ea9a1eb82dd442f81e54bc4fce113c6d54f72431",
+ "engine": "7ee606a369ea6aa6d62199d3e91222a077db9328",
  "host": [
   "TelegramHost",
   "RichTextEditorViews"
@@ -7,8 +7,8 @@
  "works": [
   {
    "name": "after",
-   "commit": "ea9a1eb82dd442f81e54bc4fce113c6d54f72431",
-   "before": "9cb5f53a460782efe10426e78e276228254b77b0",
+   "commit": "7ee606a369ea6aa6d62199d3e91222a077db9328",
+   "before": "daade7f3ebeca4606c7c5f783f33e6407c5303fd",
    "linux": [
     "FeatureScreensUI"
    ],
@@ -18,12 +18,23 @@
   },
   {
    "name": "loom",
-   "commit": "9cb5f53a460782efe10426e78e276228254b77b0",
-   "before": "9cb5f53a460782efe10426e78e276228254b77b0",
+   "commit": "daade7f3ebeca4606c7c5f783f33e6407c5303fd",
+   "before": "daade7f3ebeca4606c7c5f783f33e6407c5303fd",
    "linux": [
     "FeatureScreensUI"
    ],
-   "windows": []
+   "windows": [
+    "FeatureScreensUI"
+   ]
+  },
+  {
+   "name": "pair",
+   "commit": "7ee606a369ea6aa6d62199d3e91222a077db9328",
+   "before": "daade7f3ebeca4606c7c5f783f33e6407c5303fd",
+   "linux": [],
+   "windows": [
+    "FeatureScreensUI:(testADamagedQueueKeepsTheRestOfTheMarker|testAReportThatCannotBeWrittenChangesNothing)"
+   ]
   },
   {
    "name": "red",
@@ -36,8 +47,8 @@
   },
   {
    "name": "broken",
-   "commit": "ea9a1eb82dd442f81e54bc4fce113c6d54f72431",
-   "before": "ea9a1eb82dd442f81e54bc4fce113c6d54f72431",
+   "commit": "7ee606a369ea6aa6d62199d3e91222a077db9328",
+   "before": "7ee606a369ea6aa6d62199d3e91222a077db9328",
    "linux": [
     "FeatureScreensUI:(NotificationRulesTests|NotificationsCoreTests)"
    ],

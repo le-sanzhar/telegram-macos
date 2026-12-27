@@ -1,8 +1,8 @@
 diff --git a/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift b/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
-index 6c69d373e..6dd032f00 100644
+index 73ec3cb23..def29cf72 100644
 --- a/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
 +++ b/packages/FeatureScreensUI/Sources/NotificationsCore/DeliveredNotifications.swift
-@@ -74,7 +74,7 @@ public enum DeliveredNotifications {
+@@ -75,7 +75,7 @@ public enum DeliveredNotifications {
              reactions.set(seen.start(next: { _ in clearRead(accountId: id, postbox: postbox) }), forKey: messageId)
          }
          subscriptions.add(reactions)

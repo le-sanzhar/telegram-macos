@@ -13,13 +13,14 @@
     "GalleryUI",
     "TelegramMedia",
     "TelegramMediaResources",
+    "StoriesUI",
+    "AppWiring",
+    "PlatformServices",
     "ChatUI",
     "FeatureNavigation",
     "MediaPlayerCore",
     "TelegramContext",
-    "ChatExportUI",
-    "AppWiring",
-    "PlatformServices"
+    "ChatExportUI"
    ],
    "windows": []
   }

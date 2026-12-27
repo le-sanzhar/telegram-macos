@@ -1,5 +1,5 @@
 {
- "engine": "dcd9614104c39ac694f80ef4b2570a17467dda0f",
+ "engine": "7ec0c14182023d6fa1ff002e89d4089ce57ccfa5",
  "host": [
   "TelegramHost",
   "RichTextEditorViews"
@@ -7,23 +7,50 @@
  "works": [
   {
    "name": "film-window",
-   "commit": "ad3b417b8007911519f1136901da4047954f41d7",
-   "before": "3db0c7f91682649380889674f8dbc367926b6062",
+   "commit": "7ec0c14182023d6fa1ff002e89d4089ce57ccfa5",
+   "before": "7263b87775ca279d0163b0661be1bfaa23587b13",
    "linux": [
-    "InputTextView"
+    "CallVideoLayer",
+    "ChatExportUI",
+    "FoundationUtils",
+    "GalleryUI",
+    "InputTextView",
+    "LoomPlugins",
+    "MediaPlayerCore",
+    "NewsUI",
+    "PlatformServices",
+    "RichTextEditorViews",
+    "SharedCore",
+    "StarsUI",
+    "TelegramMedia",
+    "TelegramTheme",
+    "WidgetRenderXPC",
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
    ],
    "windows": [
-    "InputTextView"
-   ]
-  },
-  {
-   "name": "loom-alone",
-   "commit": "3db0c7f91682649380889674f8dbc367926b6062",
-   "before": "ad3b417b8007911519f1136901da4047954f41d7",
-   "linux": [
-    "InputTextView"
+    "CallVideoLayer",
+    "ChatExportUI",
+    "FoundationUtils",
+    "GalleryUI",
+    "InputTextView",
+    "LoomPlugins",
+    "MediaPlayerCore",
+    "NewsUI",
+    "PlatformServices",
+    "RichTextEditorViews",
+    "SharedCore",
+    "StarsUI",
+    "TelegramMedia",
+    "TelegramTheme",
+    "WidgetRenderXPC",
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
    ],
-   "windows": []
+   "parts": {
+    "TelegramHost": [
+     "whole"
+    ]
+   }
   }
- ]
+ ],
+ "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale|testAnInstalledPluginReadsAChatAndNothingOfItWhenItIsHidden|testClosingTheFullScreenWindowOfAVideoGivesTheVideoBackToTheViewer)"
 }

@@ -1,7 +1,9 @@
 # package.sh: builds and tests one package; if a test fails, the same names run on the commit before
 . "$(dirname "$0")/lib.sh"; ulimit -c 0 || true
 # loom 83dd0ecd6 compares two classes in a way that only the Mac accepts, so WebAppUI and what needs it don't build on Linux; both commits get the same repair, only here
-repair() { local f=$T/packages/WebAppUI/Sources/MiniAppSecurity/MiniAppBridgeRules.swift; [ "$RUNNER_OS" = Linux ] && grep -qs 'miniAppBoolClass !== miniAppNumClass' $f || return 0
+# The tests of TelegramHost use three functions of Unix, so they don't build on Windows on any commit. Both commits get the same three functions, only here
+shims() { [ "$RUNNER_OS$PACKAGE" = WindowsTelegramHost ] || return 0; cp "$CI/windows-shims.swift" $T/packages/TelegramHost/Tests/TelegramTests/WindowsShims.swift; say "$PACKAGE: setenv, unsetenv and sleep added for Windows"; }
+repair() { shims; local f=$T/packages/WebAppUI/Sources/MiniAppSecurity/MiniAppBridgeRules.swift; [ "$RUNNER_OS" = Linux ] && grep -qs 'miniAppBoolClass !== miniAppNumClass' $f || return 0
   sed -i 's/miniAppBoolClass !== miniAppNumClass/ObjectIdentifier(miniAppBoolClass) != ObjectIdentifier(miniAppNumClass)/; s/type(of: n) === miniAppBoolClass/ObjectIdentifier(type(of: n)) == ObjectIdentifier(miniAppBoolClass)/' $f; say "$PACKAGE: MiniAppBridgeRules.swift of loom repaired for Linux"; }
 tree "$COMMIT"; repair; modules packages/Loom third-party/widget-sandbox submodules/tlottie submodules/libprisma
 cd $ROOT; tar -xzf e.tgz; rm e.tgz; rm -rf $T/submodules/telegram-ios; mv ios $T/submodules/telegram-ios; mkdir -p h logs; [ ! -f h.tgz ] || { tar -xzf h.tgz; rm h.tgz; }

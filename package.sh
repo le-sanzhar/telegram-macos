@@ -34,10 +34,11 @@ build() { local s=$SECONDS c=0; (cd $T/packages/$PACKAGE; swift build "${F[@]}" 
   [ $c = 0 ] || { grep -aE 'error:|undefined|unresolved' $L/$1-build.log | sort -u | cut -c1-400 | head -40; tail -30 $L/$1-build.log; [ "$RUNNER_OS" != Windows ] || tools $1; return 1; }
   [ "$RUNNER_OS" = Windows ] || find $ROOT/b/ -type f \( -name '*.xctest' -o -name '*-test-runner' \) -perm -u+x | while read -r one; do echo "$(basename "$one"): $(readelf -d "$one" 2> /dev/null | grep -oE 'libloom_(bridge|gpui)[.]so' | sort -u | tr '\n' ' ')"; done
   [ $PACKAGE != TelegramHost ] || (cd $T/packages/$PACKAGE; $PY -B "$NCI/beside.py" "${NROOT}t" "$(swift build "${F[@]}" --show-bin-path)") || say "$PACKAGE $1: the resources are not beside the program"; }
-run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2")
+run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-build); [ -z "$2" ] || go+=(--filter "$2"); [ -z "$3" ] || go+=(--skip "$3")
   if [ "$RUNNER_OS" = Linux ]; then mkdir -p $h; go=(env HOME=$h XDG_CONFIG_HOME=$h XDG_DATA_HOME=$h unshare -n sh -c 'ip link set lo up; exec "$@"' x "${go[@]}"); fi
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
 if [ "$PACKAGE" = InputTextView ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/field.sh"; exit; fi
+if [ "$PACKAGE" = TelegramHost ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/hostwin.sh"; exit; fi
 # PART: one part of the long series in series.sh, with its own job
 if [ -n "$PART" ]; then . "$CI/series.sh"; exit; fi
 build after || { older "the build of the commit before" || true; exit 1; }; run after "$FILTER"

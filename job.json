@@ -1,56 +1,20 @@
 {
  "engine": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
- "host": [
-  "TelegramHost",
-  "RichTextEditorViews"
- ],
+ "host": ["TelegramHost"],
  "works": [
   {
    "name": "film-window",
    "commit": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
    "before": "0c817877d25a37caad83109c1f474d457ff967aa",
-   "linux": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
-   ],
-   "windows": [
-    "CallVideoLayer",
-    "ChatExportUI",
-    "FoundationUtils",
-    "GalleryUI",
-    "InputTextView",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "NewsUI",
-    "PlatformServices",
-    "RichTextEditorViews",
-    "SharedCore",
-    "StarsUI",
-    "TelegramMedia",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"
-   ],
-   "parts": {
-    "TelegramHost": [
-     "whole"
-    ]
-   }
+   "linux": [],
+   "windows": ["TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"]
+  },
+  {
+   "name": "film-base",
+   "commit": "0c817877d25a37caad83109c1f474d457ff967aa",
+   "before": "cfd616cc0cae67cdab901c4a0ce1e7299b8d6566",
+   "linux": [],
+   "windows": ["TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests)"]
   }
- ],
- "alone": "(testAGIFIsSentAsAFilmWhereTheSystemCanMakeOne|testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace|testPluginsOfTheLastAccountEndWithIt|testPluginsPauseBehindAPasscodeInLockdownModeAndInTheHiddenSpace|testTheHeaderOfAPluginPanelCarriesItsWindow|testThePageShowsAnInstalledPluginAndAClickRemovesIt|testTheScreenButtonOfACallOpensOneWindowThatFollowsTheCall|testTheWindowFollowsTheInterfaceScale|testAnInstalledPluginReadsAChatAndNothingOfItWhenItIsHidden|testClosingTheFullScreenWindowOfAVideoGivesTheVideoBackToTheViewer)"
+ ]
 }

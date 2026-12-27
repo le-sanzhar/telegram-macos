@@ -10,6 +10,8 @@ for run in runs:
     text = whole_lines((folder / f"{run}-test.log").read_text(encoding="utf-8", errors="replace")); ends = {}
     for kind in ("started", "passed", "failed", "skipped"):
         for name in re.findall(rf"Test Case '([^'\n]*)' {kind}", text): ends[name] = "stopped" if kind == "started" else kind
+    order = list(dict.fromkeys(re.findall(r"^Test Case '(\w+)[./][^'\n]*' started", text, re.M)))
+    if "alone" not in run: say(f"{run}, the order of the classes: {', '.join(order)}")
     found[run] = ends; say(f"{run}: " + ", ".join(f"{kind} {list(ends.values()).count(kind)}" for kind in ("passed", "failed", "skipped", "stopped")))
 bad = ("failed", "stopped"); names = sorted({n for ends in found.values() for n, end in ends.items() if end in bad} | set(found["after-alone"]) | set(found["before-alone"]))
 say("name | " + " | ".join(runs))

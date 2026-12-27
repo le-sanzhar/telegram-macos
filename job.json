@@ -1,5 +1,5 @@
 {
- "engine": "bd40b44415ffc3f2104dde03579ba1dd64674e6c",
+ "engine": "3b7dea291456acebbf125353ed1c65805e454cce",
  "host": [
   "TelegramHost",
   "RichTextEditorViews"
@@ -7,8 +7,8 @@
  "works": [
   {
    "name": "viewer-save",
-   "commit": "bd40b44415ffc3f2104dde03579ba1dd64674e6c",
-   "before": "83dd0ecd6d4d21f105f88aa4f98d2d1c79ab909e",
+   "commit": "3b7dea291456acebbf125353ed1c65805e454cce",
+   "before": "92d53532bca3223ba2c7cdb124d67494d7333e71",
    "linux": [
     "GalleryUI",
     "TelegramMedia",

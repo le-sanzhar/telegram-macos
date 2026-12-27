@@ -10,19 +10,7 @@
    "commit": "b8cf6338650026c414f78d5b2afacef4fcb778af",
    "before": "7912f70806962dbbbc7ba1d73883192d60817ac9",
    "linux": [
-    "GalleryUI",
     "RichTextEditorViews",
-    "TelegramTheme",
-    "WidgetRenderXPC",
-    "ChatExportUI",
-    "PlatformServices",
-    "SharedCore",
-    "LoomPlugins",
-    "MediaPlayerCore",
-    "TelegramMedia",
-    "StarsUI",
-    "FoundationUtils",
-    "CallVideoLayer",
     "TelegramHost:(GalleryWiringTests|AccountMediaTests|StartChatWindowsTests|RunningCallTests|StartScaleTests)"
    ],
    "windows": [

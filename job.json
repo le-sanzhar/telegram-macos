@@ -1,72 +1,18 @@
 {
- "engine": "cedd194edac396ce2b54e14a370efc5b58bb3671",
+ "engine": "f2273d18904784482b8a2f7ce95f83c3ccdbd506",
  "host": [
   "TelegramHost",
   "RichTextEditorViews"
  ],
  "works": [
   {
-   "name": "after",
-   "commit": "cedd194edac396ce2b54e14a370efc5b58bb3671",
-   "before": "55bb72c8202b84cd45173e9983a2cb9ac9ba71eb",
-   "linux": [
-    "TelegramMediaResources",
-    "TelegramMedia",
-    "ChatListUI",
-    "SettingsUI",
-    "FeatureScreensUI",
-    "ImageCanvasUI",
-    "ChatUI",
-    "GalleryUI",
-    "TelegramHost"
-   ],
+   "name": "reaction",
+   "commit": "f2273d18904784482b8a2f7ce95f83c3ccdbd506",
+   "before": "c5e4ae46e058fab3ba7c20d47f274263d4bab528",
+   "linux": [],
    "windows": [
-    "TelegramMediaResources",
-    "TelegramMedia",
-    "ChatListUI",
-    "SettingsUI",
-    "FeatureScreensUI",
-    "ImageCanvasUI",
-    "ChatUI",
-    "GalleryUI",
-    "TelegramHost"
+    "TelegramHost:(GalleryWiringTests|AccountMediaTests|AccountPagesTests|StartChatWindowsTests|RunningCallTests|StartScaleTests|WindowInputTests|StartClosingTests|StartNotificationsTests|StartSoundTests|ScreensTests|DraftTests)"
    ]
-  },
-  {
-   "name": "loom",
-   "commit": "55bb72c8202b84cd45173e9983a2cb9ac9ba71eb",
-   "before": "55bb72c8202b84cd45173e9983a2cb9ac9ba71eb",
-   "linux": [
-    "TelegramMediaResources",
-    "TelegramMedia",
-    "ChatListUI",
-    "SettingsUI",
-    "FeatureScreensUI",
-    "ImageCanvasUI",
-    "ChatUI",
-    "GalleryUI",
-    "TelegramHost"
-   ],
-   "windows": [
-    "TelegramMediaResources",
-    "TelegramMedia",
-    "ChatListUI",
-    "SettingsUI",
-    "FeatureScreensUI",
-    "ImageCanvasUI",
-    "ChatUI",
-    "GalleryUI",
-    "TelegramHost"
-   ]
-  },
-  {
-   "name": "unfixed",
-   "commit": "cedd194edac396ce2b54e14a370efc5b58bb3671",
-   "before": "55bb72c8202b84cd45173e9983a2cb9ac9ba71eb",
-   "linux": [
-    "FeatureScreensUI:(NotificationRulesTests|NotificationsCoreTests)"
-   ],
-   "windows": []
   }
  ]
 }

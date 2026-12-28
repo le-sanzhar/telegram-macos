@@ -90,16 +90,19 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with: { path: '/w/e.tgz', key: '${{ needs.linux_engine.outputs.key }}', fail-on-cache-miss: true }
       - run: bash ci/package.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'linux-${{ matrix.one.work }}-${{ matrix.one.package }}', path: '/w/logs', if-no-files-found: ignore, retention-days: 7 }
 
   linux_host:
     needs: [plan, linux_engine, linux_window]
     if: needs.plan.outputs.linux_host != '[]'
-    name: linux ${{ matrix.one.work }} ${{ matrix.one.package }}
+    name: linux ${{ matrix.one.work }} ${{ matrix.one.package }} ${{ matrix.one.part }}
     runs-on: ubuntu-24.04
     container: { image: 'swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64', options: '--cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined' }
     timeout-minutes: 180
     strategy: { fail-fast: false, matrix: { one: '${{ fromJSON(needs.plan.outputs.linux_host) }}' } }
-    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}' }
+    env: { WORK: '${{ matrix.one.work }}', PACKAGE: '${{ matrix.one.package }}', COMMIT: '${{ matrix.one.commit }}', BEFORE: '${{ matrix.one.before }}', FILTER: '${{ matrix.one.filter }}', ALONE: '${{ matrix.one.alone }}', PART: '${{ matrix.one.part }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false, path: ci }
@@ -109,6 +112,9 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with: { path: '/w/h.tgz', key: '${{ needs.linux_window.outputs.key }}', fail-on-cache-miss: true }
       - run: bash ci/package.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'linux-${{ matrix.one.work }}-${{ matrix.one.package }}-${{ matrix.one.part }}', path: '/w/logs', if-no-files-found: ignore, retention-days: 7 }
 
   windows_engine:
     needs: plan
@@ -171,6 +177,9 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with: { path: 'D:\e.tgz', key: '${{ needs.windows_engine.outputs.key }}', fail-on-cache-miss: true }
       - run: bash ci/package.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'windows-${{ matrix.one.work }}-${{ matrix.one.package }}', path: 'D:\logs', if-no-files-found: ignore, retention-days: 7 }
 
   windows_host:
     needs: [plan, windows_engine, windows_window]
@@ -190,3 +199,6 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with: { path: 'D:\h.tgz', key: '${{ needs.windows_window.outputs.key }}', fail-on-cache-miss: true }
       - run: bash ci/package.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'windows-${{ matrix.one.work }}-${{ matrix.one.package }}', path: 'D:\logs', if-no-files-found: ignore, retention-days: 7 }

@@ -1,8 +1,8 @@
 # package.sh: builds and tests one package; if a test fails, the same names run on the commit before
 . "$(dirname "$0")/lib.sh"; ulimit -c 0 || true
 # loom 83dd0ecd6 compares two classes in a way that only the Mac accepts, so WebAppUI and what needs it don't build on Linux; both commits get the same repair, only here
-# The tests of TelegramHost use three functions of Unix, so they don't build on Windows on any commit. Both commits get the same three functions, only here
-shims() { [ "$RUNNER_OS$PACKAGE" = WindowsTelegramHost ] || return 0; cp "$CI/windows-shims.swift" $T/packages/TelegramHost/Tests/TelegramTests/WindowsShims.swift; say "$PACKAGE: setenv, unsetenv and sleep added for Windows"; }
+# Before 9a244bffa the tests of TelegramHost used three functions of Unix, so they didn't build on Windows on any commit. Both commits get the same three functions, only here
+shims() { [ "$RUNNER_OS$PACKAGE" = WindowsTelegramHost ] || return 0; grep -rqs _putenv_s $T/packages/TelegramHost/Tests && { say "$PACKAGE: its tests build on Windows by themselves"; return 0; }; cp "$CI/windows-shims.swift" $T/packages/TelegramHost/Tests/TelegramTests/WindowsShims.swift; say "$PACKAGE: setenv, unsetenv and sleep added for Windows"; }
 repair() { shims; local f=$T/packages/WebAppUI/Sources/MiniAppSecurity/MiniAppBridgeRules.swift; [ "$RUNNER_OS" = Linux ] && grep -qs 'miniAppBoolClass !== miniAppNumClass' $f || return 0
   sed -i 's/miniAppBoolClass !== miniAppNumClass/ObjectIdentifier(miniAppBoolClass) != ObjectIdentifier(miniAppNumClass)/; s/type(of: n) === miniAppBoolClass/ObjectIdentifier(type(of: n)) == ObjectIdentifier(miniAppBoolClass)/' $f; say "$PACKAGE: MiniAppBridgeRules.swift of loom repaired for Linux"; }
 tree "$COMMIT"; repair; modules packages/Loom third-party/widget-sandbox submodules/tlottie submodules/libprisma
@@ -39,6 +39,7 @@ run() { local s=$SECONDS c=0 h=$ROOT/home-$1 go=(swift test "${F[@]}" --skip-bui
   (cd $T/packages/$PACKAGE; timeout 2700 "${go[@]}") > $L/$1-test.log 2>&1 || c=$?; $PY -B "$NCI/names.py" "$1" $c $((SECONDS - s)) "${NROOT}logs"; }
 if [ "$PACKAGE" = InputTextView ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/field.sh"; exit; fi
 if [ "$WORK" = secret-chat ]; then . "$CI/alone.sh"; exit; fi
+if [ "$WORK" = film-live ]; then . "$CI/live.sh"; exit; fi
 if [ "$PACKAGE" = TelegramHost ] && [ "$RUNNER_OS" = Windows ]; then . "$CI/hostwin.sh"; exit; fi
 if [ "${WORK%-*}" = gallery ]; then . "$CI/whole.sh"; exit; fi
 # PART: one part of the long series in series.sh, with its own job
